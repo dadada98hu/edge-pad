@@ -1,6 +1,20 @@
 // swift-tools-version: 6.0
 import PackageDescription
 
+#if os(macOS)
+let coreResources: [Resource] = [
+    .process("PrivacyInfo.xcprivacy"),
+    .process("Resources")
+]
+let coreExcludes: [String] = []
+#else
+let coreResources: [Resource] = []
+let coreExcludes: [String] = [
+    "PrivacyInfo.xcprivacy",
+    "Resources"
+]
+#endif
+
 let package = Package(
     name: "EdgePadCore",
     defaultLocalization: "en",
@@ -17,10 +31,8 @@ let package = Package(
         .target(
             name: "EdgePadCore",
             path: "Sources/EdgePadCore",
-            resources: [
-                .process("PrivacyInfo.xcprivacy"),
-                .process("Resources")
-            ],
+            exclude: coreExcludes,
+            resources: coreResources,
             swiftSettings: [
                 .enableUpcomingFeature("ExistentialAny"),
                 .enableUpcomingFeature("MemberImportVisibility")

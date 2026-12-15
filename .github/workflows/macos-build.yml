@@ -1,0 +1,34 @@
+name: macOS App Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    name: Build EdgePad-macOS (Release)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Xcode & Swift versions
+        run: |
+          swift --version
+          xcodebuild -version
+
+      - name: Run EdgePadCore tests on macOS
+        working-directory: Packages/EdgePadCore
+        run: swift test
+
+      - name: Build EdgePad-macOS (Release, ad-hoc signed)
+        run: |
+          xcodebuild \
+            -project EdgePad.xcodeproj \
+            -scheme EdgePad-macOS \
+            -configuration Release \
+            -destination "platform=macOS" \
+            ENABLE_DEBUG_DYLIB=NO \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= \
+            build

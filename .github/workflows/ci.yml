@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  core-tests:
+    name: EdgePadCore (Swift 6 Tests)
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show Swift toolchain version
+        run: swift --version
+
+      - name: Run EdgePadCore unit & stress tests
+        working-directory: Packages/EdgePadCore
+        run: swift test
+
+  hygiene-and-privacy:
+    name: Privacy & Repo Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify zero hardcoded Team IDs, local user paths, or private keys
+        run: |
+          if grep -rnI -E 'DEVELOPMENT_TEAM\s*[:=]\s*"?[A-Z0-9]{10}"?|/Users/[A-Za-z0-9._-]+/|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' \
+            Sources Packages Tests scripts project.yml docs README.md README.zh-CN.md; then
+            echo "ERROR: Forbidden personal identifier or secret found!"
+            exit 1
+          fi
+          echo "Hygiene & privacy check passed."

@@ -1,0 +1,644 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0474C380037B35A9E0A0A78B /* SystemUtilitiesController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 189EBBFB3BB394D36E9770EC /* SystemUtilitiesController.swift */; };
+		193AE361B8A977F658A86041 /* DiagnosticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E51862A4DB1035A0D7F2306 /* DiagnosticsView.swift */; };
+		1DEE1B7DF4BEDF7FE992C528 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 38495A530A5CFD363152778C /* PrivacyInfo.xcprivacy */; };
+		2B94A25A97F9D598CF571D79 /* GestureConfigView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F5E24B6F2FB44447A72B3DE /* GestureConfigView.swift */; };
+		3536544E28A3C872251ADD7E /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = AA7063A95F03F8894F221023 /* AppIcon.icon */; };
+		426D3020E3344D1A2CB9EF1B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 56DC350A296F749551DAE66F /* Localizable.xcstrings */; };
+		62149B3119539A25109C0143 /* EdgePadApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6DA082638C4BA76BE3FFA8D /* EdgePadApp.swift */; };
+		6741B0D8A28E480B82BA9D71 /* AppNavigationShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A2424610D456142AAE46BF9 /* AppNavigationShell.swift */; };
+		6E22219AA2EA7CECBD0455E8 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 269CC53918F474010FB858A4 /* InfoPlist.xcstrings */; };
+		7E3CA5C52C6F6AA0C6E90D80 /* FloatingHUDPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B50D74EEB558C73737C55022 /* FloatingHUDPanelController.swift */; };
+		87F5359984C51F5174E927FF /* SystemBrightnessController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B3E6EF15591599CD9DDF89 /* SystemBrightnessController.swift */; };
+		9E9A300F95E523A1C3A438D5 /* SystemAudioController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A48CBDAD66C4EA9D92E7A116 /* SystemAudioController.swift */; };
+		A493467C62FD6B3C0161D43D /* AppLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67A8019E5216174BFDA04586 /* AppLogger.swift */; };
+		A95134532C7C5FD059CD4CBE /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 40709974E7DCCF1E6AFE3B19 /* Assets.xcassets */; };
+		AE3BC03841F1BB0AB360F3C0 /* PillHUDView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96DC178F4C0F90D5CCE910C8 /* PillHUDView.swift */; };
+		B6807850A5338DE75675B6B7 /* EdgePadCore in Frameworks */ = {isa = PBXBuildFile; productRef = 11DA222C20E459C64B917832 /* EdgePadCore */; };
+		BC920419632E50BE9C2C923A /* CursorFreezeEventTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70874F3C8A88AD6C348C536 /* CursorFreezeEventTap.swift */; };
+		C049FFBED60711DD663198F3 /* TrackpadVisualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA814F9DFFF4EFE5A0779B96 /* TrackpadVisualizerView.swift */; };
+		C825A10ED47D655A28D2A6FE /* MultitouchTrackpadMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C18CE36283E6699DD8AEF62 /* MultitouchTrackpadMonitor.swift */; };
+		C8C0F23E490D74AE0E559F9C /* EdgePadCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1E964C2930743A250E9C5C /* EdgePadCoordinator.swift */; };
+		D5BB47719B1E30A6CB33AB58 /* EdgePadCore in Frameworks */ = {isa = PBXBuildFile; productRef = 81D855F2696A05EF38DB841B /* EdgePadCore */; };
+		DC8C4D4BEE7B13DB9AADD50B /* EdgePadAppTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA094026A8FD23DA1586E6E1 /* EdgePadAppTests.swift */; };
+		DEFB6E13598208128BF8C4C1 /* UtilitiesAndExclusionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B4E26B864CAB3141BF937F4 /* UtilitiesAndExclusionsView.swift */; };
+		EAAE8DFA00EACEDEB91E286F /* MediaKeyDispatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0991CF8507D66230E908F55F /* MediaKeyDispatcher.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		4AB50C4B45DB9DF97A6996A1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FCE0C8913A8A25B8F589A504 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 33B2A66347D9A6278360C0CF;
+			remoteInfo = "EdgePad-macOS";
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		0991CF8507D66230E908F55F /* MediaKeyDispatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaKeyDispatcher.swift; sourceTree = "<group>"; };
+		127247F8A7122AE3D9887A16 /* EdgePadMacTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = EdgePadMacTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		189EBBFB3BB394D36E9770EC /* SystemUtilitiesController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemUtilitiesController.swift; sourceTree = "<group>"; };
+		269CC53918F474010FB858A4 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
+		38495A530A5CFD363152778C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		40709974E7DCCF1E6AFE3B19 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4A2424610D456142AAE46BF9 /* AppNavigationShell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigationShell.swift; sourceTree = "<group>"; };
+		4C1E964C2930743A250E9C5C /* EdgePadCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgePadCoordinator.swift; sourceTree = "<group>"; };
+		56DC350A296F749551DAE66F /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		67A8019E5216174BFDA04586 /* AppLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLogger.swift; sourceTree = "<group>"; };
+		6C18CE36283E6699DD8AEF62 /* MultitouchTrackpadMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MultitouchTrackpadMonitor.swift; sourceTree = "<group>"; };
+		6E51862A4DB1035A0D7F2306 /* DiagnosticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiagnosticsView.swift; sourceTree = "<group>"; };
+		7B4E26B864CAB3141BF937F4 /* UtilitiesAndExclusionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UtilitiesAndExclusionsView.swift; sourceTree = "<group>"; };
+		7B7CD2D3E20728159E0254ED /* EdgePadCore */ = {isa = PBXFileReference; lastKnownFileType = folder; name = EdgePadCore; path = Packages/EdgePadCore; sourceTree = SOURCE_ROOT; };
+		83B3E6EF15591599CD9DDF89 /* SystemBrightnessController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemBrightnessController.swift; sourceTree = "<group>"; };
+		857ABB47C12800707EA2D52F /* EdgePad-macOS.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "EdgePad-macOS.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		96DC178F4C0F90D5CCE910C8 /* PillHUDView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillHUDView.swift; sourceTree = "<group>"; };
+		9F5E24B6F2FB44447A72B3DE /* GestureConfigView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GestureConfigView.swift; sourceTree = "<group>"; };
+		A48CBDAD66C4EA9D92E7A116 /* SystemAudioController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemAudioController.swift; sourceTree = "<group>"; };
+		AA7063A95F03F8894F221023 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
+		B50D74EEB558C73737C55022 /* FloatingHUDPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingHUDPanelController.swift; sourceTree = "<group>"; };
+		BA094026A8FD23DA1586E6E1 /* EdgePadAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgePadAppTests.swift; sourceTree = "<group>"; };
+		D70874F3C8A88AD6C348C536 /* CursorFreezeEventTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorFreezeEventTap.swift; sourceTree = "<group>"; };
+		F6DA082638C4BA76BE3FFA8D /* EdgePadApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgePadApp.swift; sourceTree = "<group>"; };
+		FA814F9DFFF4EFE5A0779B96 /* TrackpadVisualizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadVisualizerView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		125F074BDEB396FAE541310E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B6807850A5338DE75675B6B7 /* EdgePadCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		52417C0B7F15F57FC30A28CA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D5BB47719B1E30A6CB33AB58 /* EdgePadCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		217960E2E0C8B8CEBE78FCCB /* HUD */ = {
+			isa = PBXGroup;
+			children = (
+				B50D74EEB558C73737C55022 /* FloatingHUDPanelController.swift */,
+				96DC178F4C0F90D5CCE910C8 /* PillHUDView.swift */,
+			);
+			path = HUD;
+			sourceTree = "<group>";
+		};
+		33EFAE35DFB376298E71C747 = {
+			isa = PBXGroup;
+			children = (
+				3649BE68048FA7FAB75F25BB /* Packages */,
+				9902A970C58E8D72A85F4D19 /* Sources */,
+				C20505016B0E22E7E75AC70F /* Tests */,
+				78004BD7C6CF5AB74B80FA57 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		3649BE68048FA7FAB75F25BB /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				7B7CD2D3E20728159E0254ED /* EdgePadCore */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+		562CF4B196E67263AB45D64E /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				AA7063A95F03F8894F221023 /* AppIcon.icon */,
+				40709974E7DCCF1E6AFE3B19 /* Assets.xcassets */,
+				269CC53918F474010FB858A4 /* InfoPlist.xcstrings */,
+				56DC350A296F749551DAE66F /* Localizable.xcstrings */,
+				DAFFA9F80134EE622B253416 /* Privacy */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		78004BD7C6CF5AB74B80FA57 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				857ABB47C12800707EA2D52F /* EdgePad-macOS.app */,
+				127247F8A7122AE3D9887A16 /* EdgePadMacTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7C677126FCCAD0EADA08EE3D /* EdgePadAppTests */ = {
+			isa = PBXGroup;
+			children = (
+				BA094026A8FD23DA1586E6E1 /* EdgePadAppTests.swift */,
+			);
+			path = EdgePadAppTests;
+			sourceTree = "<group>";
+		};
+		8E4394AB4E6A278CE6152C05 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				6E51862A4DB1035A0D7F2306 /* DiagnosticsView.swift */,
+				9F5E24B6F2FB44447A72B3DE /* GestureConfigView.swift */,
+				FA814F9DFFF4EFE5A0779B96 /* TrackpadVisualizerView.swift */,
+				7B4E26B864CAB3141BF937F4 /* UtilitiesAndExclusionsView.swift */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		9902A970C58E8D72A85F4D19 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				9C1E460BFD0CD872FB806771 /* App */,
+				8E4394AB4E6A278CE6152C05 /* Features */,
+				217960E2E0C8B8CEBE78FCCB /* HUD */,
+				CF7DAB1A1044A10A723978F0 /* NavigationShell */,
+				562CF4B196E67263AB45D64E /* Resources */,
+				A2EF7B6077A84762E0A1B3B1 /* Services */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		9C1E460BFD0CD872FB806771 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				67A8019E5216174BFDA04586 /* AppLogger.swift */,
+				F6DA082638C4BA76BE3FFA8D /* EdgePadApp.swift */,
+				4C1E964C2930743A250E9C5C /* EdgePadCoordinator.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		A2EF7B6077A84762E0A1B3B1 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				D70874F3C8A88AD6C348C536 /* CursorFreezeEventTap.swift */,
+				0991CF8507D66230E908F55F /* MediaKeyDispatcher.swift */,
+				6C18CE36283E6699DD8AEF62 /* MultitouchTrackpadMonitor.swift */,
+				A48CBDAD66C4EA9D92E7A116 /* SystemAudioController.swift */,
+				83B3E6EF15591599CD9DDF89 /* SystemBrightnessController.swift */,
+				189EBBFB3BB394D36E9770EC /* SystemUtilitiesController.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		B94062FB1BB1C1F612B8990F /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				38495A530A5CFD363152778C /* PrivacyInfo.xcprivacy */,
+			);
+			path = macOS;
+			sourceTree = "<group>";
+		};
+		C20505016B0E22E7E75AC70F /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				7C677126FCCAD0EADA08EE3D /* EdgePadAppTests */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		CF7DAB1A1044A10A723978F0 /* NavigationShell */ = {
+			isa = PBXGroup;
+			children = (
+				4A2424610D456142AAE46BF9 /* AppNavigationShell.swift */,
+			);
+			path = NavigationShell;
+			sourceTree = "<group>";
+		};
+		DAFFA9F80134EE622B253416 /* Privacy */ = {
+			isa = PBXGroup;
+			children = (
+				B94062FB1BB1C1F612B8990F /* macOS */,
+			);
+			path = Privacy;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		33B2A66347D9A6278360C0CF /* EdgePad-macOS */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 6860108AE94DC73E8A137C6B /* Build configuration list for PBXNativeTarget "EdgePad-macOS" */;
+			buildPhases = (
+				8117818197A76F004DE4F531 /* Sources */,
+				0E1391693F6F786AD7E144CD /* Resources */,
+				125F074BDEB396FAE541310E /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "EdgePad-macOS";
+			packageProductDependencies = (
+				11DA222C20E459C64B917832 /* EdgePadCore */,
+			);
+			productName = "EdgePad-macOS";
+			productReference = 857ABB47C12800707EA2D52F /* EdgePad-macOS.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B39BBFCD2723896F2757BCFB /* EdgePadMacTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1B6C58183F30EB8CFD1EBAA9 /* Build configuration list for PBXNativeTarget "EdgePadMacTests" */;
+			buildPhases = (
+				1BDDA86865FDC37852054C1F /* Sources */,
+				52417C0B7F15F57FC30A28CA /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5BD966B8A8979CF0E145030D /* PBXTargetDependency */,
+			);
+			name = EdgePadMacTests;
+			packageProductDependencies = (
+				81D855F2696A05EF38DB841B /* EdgePadCore */,
+			);
+			productName = EdgePadMacTests;
+			productReference = 127247F8A7122AE3D9887A16 /* EdgePadMacTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FCE0C8913A8A25B8F589A504 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					33B2A66347D9A6278360C0CF = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+					B39BBFCD2723896F2757BCFB = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = E3BB1F0CFDD1979FED89BA37 /* Build configuration list for PBXProject "EdgePad" */;
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 33EFAE35DFB376298E71C747;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				FA6A3F9592791F4D6FE884F8 /* XCLocalSwiftPackageReference "Packages/EdgePadCore" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 78004BD7C6CF5AB74B80FA57 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				33B2A66347D9A6278360C0CF /* EdgePad-macOS */,
+				B39BBFCD2723896F2757BCFB /* EdgePadMacTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0E1391693F6F786AD7E144CD /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3536544E28A3C872251ADD7E /* AppIcon.icon in Resources */,
+				A95134532C7C5FD059CD4CBE /* Assets.xcassets in Resources */,
+				6E22219AA2EA7CECBD0455E8 /* InfoPlist.xcstrings in Resources */,
+				426D3020E3344D1A2CB9EF1B /* Localizable.xcstrings in Resources */,
+				1DEE1B7DF4BEDF7FE992C528 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		1BDDA86865FDC37852054C1F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DC8C4D4BEE7B13DB9AADD50B /* EdgePadAppTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8117818197A76F004DE4F531 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A493467C62FD6B3C0161D43D /* AppLogger.swift in Sources */,
+				6741B0D8A28E480B82BA9D71 /* AppNavigationShell.swift in Sources */,
+				BC920419632E50BE9C2C923A /* CursorFreezeEventTap.swift in Sources */,
+				193AE361B8A977F658A86041 /* DiagnosticsView.swift in Sources */,
+				62149B3119539A25109C0143 /* EdgePadApp.swift in Sources */,
+				C8C0F23E490D74AE0E559F9C /* EdgePadCoordinator.swift in Sources */,
+				7E3CA5C52C6F6AA0C6E90D80 /* FloatingHUDPanelController.swift in Sources */,
+				2B94A25A97F9D598CF571D79 /* GestureConfigView.swift in Sources */,
+				EAAE8DFA00EACEDEB91E286F /* MediaKeyDispatcher.swift in Sources */,
+				C825A10ED47D655A28D2A6FE /* MultitouchTrackpadMonitor.swift in Sources */,
+				AE3BC03841F1BB0AB360F3C0 /* PillHUDView.swift in Sources */,
+				9E9A300F95E523A1C3A438D5 /* SystemAudioController.swift in Sources */,
+				87F5359984C51F5174E927FF /* SystemBrightnessController.swift in Sources */,
+				0474C380037B35A9E0A0A78B /* SystemUtilitiesController.swift in Sources */,
+				C049FFBED60711DD663198F3 /* TrackpadVisualizerView.swift in Sources */,
+				DEFB6E13598208128BF8C4C1 /* UtilitiesAndExclusionsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5BD966B8A8979CF0E145030D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 33B2A66347D9A6278360C0CF /* EdgePad-macOS */;
+			targetProxy = 4AB50C4B45DB9DF97A6996A1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		3BB80C04571F4B926DFAB225 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 4;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_SECURITY_COMPILER_WARNINGS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0.2;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		77DE6FF3ED8043808E832A57 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.dadada98hu.edgepad.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EdgePad.app/Contents/MacOS/EdgePad";
+			};
+			name = Release;
+		};
+		A1FC23E1F7A34C3F5B6B22AF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "Sources/Resources/EdgePad-macOS.entitlements";
+				CODE_SIGN_IDENTITY = "$(inherited)";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Sources/Resources/Info-macOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.dadada98hu.edgepad;
+				PRODUCT_MODULE_NAME = EdgePad;
+				PRODUCT_NAME = EdgePad;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		A6835E1B411FDC733275CECD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 4;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_SECURITY_COMPILER_WARNINGS = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MARKETING_VERSION = 1.0.2;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
+				SWIFT_UPCOMING_FEATURE_EXISTENTIAL_ANY = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		AC4A407BB70B0A50E3640FBD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.dadada98hu.edgepad.tests;
+				SDKROOT = macosx;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EdgePad.app/Contents/MacOS/EdgePad";
+			};
+			name = Debug;
+		};
+		FE7A62144DEC97682D0FCE15 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = "Sources/Resources/EdgePad-macOS.entitlements";
+				CODE_SIGN_IDENTITY = "$(inherited)";
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_DEBUG_DYLIB = NO;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "Sources/Resources/Info-macOS.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.github.dadada98hu.edgepad;
+				PRODUCT_MODULE_NAME = EdgePad;
+				PRODUCT_NAME = EdgePad;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		1B6C58183F30EB8CFD1EBAA9 /* Build configuration list for PBXNativeTarget "EdgePadMacTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AC4A407BB70B0A50E3640FBD /* Debug */,
+				77DE6FF3ED8043808E832A57 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		6860108AE94DC73E8A137C6B /* Build configuration list for PBXNativeTarget "EdgePad-macOS" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1FC23E1F7A34C3F5B6B22AF /* Debug */,
+				FE7A62144DEC97682D0FCE15 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E3BB1F0CFDD1979FED89BA37 /* Build configuration list for PBXProject "EdgePad" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3BB80C04571F4B926DFAB225 /* Debug */,
+				A6835E1B411FDC733275CECD /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		FA6A3F9592791F4D6FE884F8 /* XCLocalSwiftPackageReference "Packages/EdgePadCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/EdgePadCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		11DA222C20E459C64B917832 /* EdgePadCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = EdgePadCore;
+		};
+		81D855F2696A05EF38DB841B /* EdgePadCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = EdgePadCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = FCE0C8913A8A25B8F589A504 /* Project object */;
+}

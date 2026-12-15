@@ -1,83 +1,45 @@
 {
-  "sourceLanguage" : "en",
-  "strings" : {
-    "CFBundleDisplayName" : {
-      "comment" : "Localized application display name",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EdgePad"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EdgePad"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EdgePad"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EdgePad"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EdgePad"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "EdgePad"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "触边"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "觸邊"
-          }
-        }
+  "sourceLanguage": "en",
+  "strings": {
+    "CFBundleDisplayName": {
+      "comment": "Localized application display name",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "en": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "es": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "触边" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "觸邊" } }
       }
     },
-    "CFBundleName" : {
-      "comment" : "Bundle name",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "EdgePad"
-          }
-        }
+    "CFBundleName": {
+      "comment": "Bundle name",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "en": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "es": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "fr": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "ja": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "ko": { "stringUnit": { "state": "translated", "value": "EdgePad" } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "触边" } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "觸邊" } }
       }
     },
-    "NSHumanReadableCopyright" : {
-      "comment" : "Copyright (human-readable)",
-      "extractionState" : "extracted_with_value",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "Copyright © 2026 EdgePad."
-          }
-        }
+    "NSHumanReadableCopyright": {
+      "comment": "Copyright (human-readable)",
+      "localizations": {
+        "de": { "stringUnit": { "state": "translated", "value": "Copyright © 2026 EdgePad." } },
+        "en": { "stringUnit": { "state": "translated", "value": "Copyright © 2026 EdgePad." } },
+        "es": { "stringUnit": { "state": "translated", "value": "Copyright © 2026 EdgePad." } },
+        "fr": { "stringUnit": { "state": "translated", "value": "Copyright © 2026 EdgePad." } },
+        "ja": { "stringUnit": { "state": "translated", "value": "Copyright © 2026 EdgePad." } },
+        "ko": { "stringUnit": { "state": "translated", "value": "Copyright © 2026 EdgePad." } },
+        "zh-Hans": { "stringUnit": { "state": "translated", "value": "Copyright © 2026 EdgePad." } },
+        "zh-Hant": { "stringUnit": { "state": "translated", "value": "Copyright © 2026 EdgePad." } }
       }
     }
   },
-  "version" : "1.0"
+  "version": "1.0"
 }

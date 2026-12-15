@@ -13,11 +13,11 @@ public enum EnginePhase: Equatable, Sendable {
         case .idle:
             return String(localized: "Idle", bundle: .module)
         case .edgeArmed(let side, _):
-            return "\(side.localizedTitle) · " + String(localized: "Edge Armed", bundle: .module)
+            return String(localized: "\(side.localizedTitle) · Edge Armed", bundle: .module)
         case .edgeActive(let side, _, let action):
-            return "\(side.localizedTitle) · \(action.localizedTitle)"
+            return String(localized: "\(side.localizedTitle) · \(action.localizedTitle)", bundle: .module)
         case .cornerCandidate(let corner, _):
-            return "\(corner.localizedTitle) · " + String(localized: "Tap Detection", bundle: .module)
+            return String(localized: "\(corner.localizedTitle) · Tap Detection", bundle: .module)
         case .threeFingerCandidate:
             return String(localized: "3-Finger Tap", bundle: .module)
         case .disarmed:
@@ -529,12 +529,24 @@ public struct TrackpadGestureEngine: Sendable {
                 )
             }
 
+            let binding = config.binding(for: side)
+            guard binding.action == action && binding.action != .disabled else {
+                phase = .disarmed
+                singleTrack = nil
+                return FrameEvaluation(
+                    phase: .disarmed,
+                    shouldFreezeCursor: false,
+                    outputs: [.edgeSlideEnded(side: side, action: action)],
+                    activeZone: .center,
+                    filteredTouches: [finger]
+                )
+            }
+
             let dy = finger.y - track.lastY
             track.lastX = finger.x
             track.lastY = finger.y
             singleTrack = track
 
-            let binding = config.binding(for: side)
             let scaledDelta = (binding.inverted ? -dy : dy) * binding.sensitivity
             let outputs: [GestureOutput] = abs(scaledDelta) > 0.0001
                 ? [.edgeSlideDelta(side: side, action: action, delta: scaledDelta)]

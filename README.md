@@ -29,10 +29,10 @@ EdgePad is a small Swift 6 menu bar app with zero third-party dependencies. It i
 
 ## What it does
 
-- **Left & right edge slides**: Map either edge to display brightness, system volume, smooth scroll, or off. Includes sensitivity, deadzone, and invert controls.
+- **Left & right edge slides**: Map either edge to display brightness, system volume, precision scroll, or off. Includes sensitivity, deadzone, and invert controls.
 - **Corner taps**: Single or double tap any of the 4 corners for play/pause, mute, next/previous track, Keep Awake, Clean Mode, or quick screen dim. Bottom corners stay off by default to avoid palm hits.
-- **Floating pill HUD**: Non-activating `NSPanel` sitting under the menu bar / notch, visible over full-screen Spaces. Uses native Liquid Glass on macOS 26+ and frosted material on macOS 15.
-- **Small extras I actually use**: Optional 3-finger tap for middle-click, timed Keep Awake (`IOPMAssertion`), Clean Mode keyboard/trackpad wipe lock (press `Esc` 3× or `⌘⌥Q` to exit), and per-app auto-pause for games or drawing apps.
+- **Floating pill HUD**: Non-activating `NSPanel` sitting under the menu bar / notch (`safeAreaInsets.top` aware), visible over full-screen Spaces. Uses native Liquid Glass on macOS 26+, frosted material on macOS 15, and opaque high-contrast surfaces when Reduce Transparency or Increase Contrast is enabled.
+- **Small extras I actually use**: Optional 3-finger tap for middle-click, timed Keep Awake (`IOPMAssertion` with kernel-level timeout), Clean Mode keyboard/trackpad wipe lock (press `Esc` 3× within 2s or layout-independent `⌘⌥Q` to exit, auto-unlocks on sleep/lock), per-app auto-pause for games or drawing apps, native macOS Shortcuts (`AppIntents`), and `⌘Z` Undo support.
 
 ## How it avoids misfires
 
@@ -40,9 +40,9 @@ All gesture state lives in [`Packages/EdgePadCore`](Packages/EdgePadCore) (pure 
 
 1. **Origin lock**: A gesture only arms if the finger *starts* inside the edge strip. Swiping from the middle toward the edge is always ignored.
 2. **Direction check**: Past the deadzone (`0.024` default), movement must be clearly vertical (`|Δy| >= |Δx| * 1.35`). Drifting inward cancels immediately and hands back normal cursor movement.
-3. **Palm & Touch Bar filtering**: Large palm contacts are dropped, adding a second finger mid-slide cancels edge control, and elongated Touch Bar digitizers are filtered out by sensor aspect ratio.
-4. **120Hz hot path**: Early builds hit a `SIGBUS` stack overflow at 120Hz from closure reabstraction thunks inside `OSAllocatedUnfairLock`. Switching to a weak-reference protocol router fixed it (covered by a 10,000-frame constant-stack test in `EdgePadMacTests`).
-5. **Cursor watchdog**: If macOS drops a touch-up frame, a 160ms watchdog unfreezes the pointer automatically so the cursor cannot get stuck.
+3. **Palm, Touch Bar & Magic Mouse filtering**: Large palm contacts are dropped, adding a second finger mid-slide cancels edge control, and non-trackpad digitizers (Touch Bar and Magic Mouse) are filtered out by physical dimensions and aspect ratio. External Magic Trackpad connect/disconnect is tracked via IOKit (`IONotificationPortCreate`) with zero Input Monitoring prompt.
+4. **120Hz hot path & zero-wakeup idle**: Early builds hit a `SIGBUS` stack overflow at 120Hz from closure reabstraction thunks inside `OSAllocatedUnfairLock`. Switching to a weak-reference protocol router fixed it (covered by a 10,000-frame constant-stack test in `EdgePadMacTests`). Gesture outputs and visualizer telemetry run on separate streams so the live visualizer emits zero main-thread wakeups while hidden.
+5. **Pointer watchdog & multi-trackpad isolation**: A 160ms watchdog plus 250ms disconnected-device expiry unfreezes the pointer automatically even if a touch-up frame is dropped or a Bluetooth trackpad disconnects mid-slide.
 
 ```mermaid
 flowchart LR
@@ -57,7 +57,7 @@ flowchart LR
 
 ## Install
 
-### Homebrew (Apple Silicon · macOS 15+)
+### Homebrew (Apple silicon · macOS 15+)
 
 ```bash
 brew install --cask dadada98hu/tap/edge-pad
@@ -66,7 +66,7 @@ xattr -dr com.apple.quarantine /Applications/EdgePad.app
 
 ### Build from source (no paid Apple Developer account needed)
 
-Requires macOS 15+ and Xcode 16.2+ (Swift 6):
+Requires macOS 15+ and Xcode 26+ (Swift 6):
 
 ```bash
 git clone https://github.com/dadada98hu/edge-pad.git
@@ -86,7 +86,7 @@ Or grab `EdgePad-v*.zip` from [Releases](https://github.com/dadada98hu/edge-pad/
 
 ## Permissions & trade-offs
 
-- **Accessibility permission**: Required for `CGEventTap` to freeze cursor movement during edge slides, emit 3-finger middle-clicks, and block input during Clean Mode. No keystrokes are ever logged, and the app makes zero network requests. See [SECURITY.md](SECURITY.md).
+- **Accessibility permission**: Required for `CGEventTap` to freeze pointer movement during edge slides (pointer-only mask during normal use — zero keyboard interception unless Clean Mode is active), emit 3-finger middle-clicks, and block input during Clean Mode. No keystrokes are ever logged, and the app makes zero network requests. See [SECURITY.md](SECURITY.md) and the [Apple Official Spec Audit Report](docs/APPLE_AUDIT_REPORT.md).
 - **Ad-hoc signing**: Prebuilt release ZIPs are ad-hoc signed rather than notarized with a personal Apple ID, which is why Gatekeeper needs the one-time `xattr` command (or you can build locally).
 - **External displays**: Built-in Mac displays get smooth continuous brightness via `DisplayServices` / `CoreBrightness`; external monitors currently fall back to stepped HID brightness keys rather than DDC/CI.
 

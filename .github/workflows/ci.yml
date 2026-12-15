@@ -24,27 +24,85 @@ jobs:
         run: swift test
 
   hygiene-and-privacy:
-    name: Privacy & 8-Language Parity
+    name: Privacy, Plist Compliance & 8-Language Parity
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
 
-      - name: Verify zero hardcoded Team IDs, local user paths, or private keys
+      - name: Verify zero hardcoded Team IDs, signing identities, local user paths, or private keys
         run: |
-          if grep -rnI -E 'DEVELOPMENT_TEAM\s*[:=]\s*"?[A-Z0-9]{10}"?|/Users/[A-Za-z0-9._-]+/|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' \
-            Sources Packages Tests scripts project.yml docs README.md README.zh-CN.md; then
+          if grep -rnI -E 'DEVELOPMENT_TEAM\s*[:=]\s*"?[A-Z0-9]{10}"?|DevelopmentTeam\s*=\s*"?[A-Z0-9]{10}"?|CODE_SIGN_IDENTITY\s*[:=]\s*"?(Apple Development|Developer ID|Mac Developer|3rd Party Mac)[^";\n]*|/Users/[A-Za-z0-9._-]+/|-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----' \
+            Sources Packages Tests scripts project.yml docs EdgePad.xcodeproj/project.pbxproj EdgePad.xcodeproj/xcshareddata .github README.md README.zh-CN.md SECURITY.md CONTRIBUTING.md CHANGELOG.md; then
             echo "ERROR: Forbidden personal identifier or secret found!"
             exit 1
           fi
           echo "Hygiene & privacy check passed."
 
-      - name: Verify 8-language xcstrings catalog parity (100% coverage)
+      - name: Validate Info.plist, Entitlements & PrivacyInfo.xcprivacy (TN3181 / TN3183)
+        run: |
+          python3 - <<'PY'
+          import plistlib
+          from pathlib import Path
+
+          info = plistlib.loads(Path("Sources/Resources/Info-macOS.plist").read_bytes())
+          assert info.get("ITSAppUsesNonExemptEncryption") is False
+          assert info.get("LSUIElement") is True
+          assert info.get("NSSupportsAutomaticTermination") is False
+          assert info.get("NSSupportsSuddenTermination") is False
+          assert "AppTeamIdentifierPrefix" not in info
+          assert set(info.get("CFBundleLocalizations", [])) == {"en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es"}
+
+          ent = plistlib.loads(Path("Sources/Resources/EdgePad-macOS.entitlements").read_bytes())
+          assert ent.get("com.apple.security.cs.allow-jit") is False
+          assert ent.get("com.apple.security.cs.disable-library-validation") is False
+
+          allowed_reasons = {
+              "NSPrivacyAccessedAPICategoryUserDefaults": {"CA92.1"},
+              "NSPrivacyAccessedAPICategorySystemBootTime": {"35F9.1"},
+          }
+          for p in [
+              Path("Sources/Resources/Privacy/macOS/PrivacyInfo.xcprivacy"),
+              Path("Packages/EdgePadCore/Sources/EdgePadCore/PrivacyInfo.xcprivacy"),
+          ]:
+              priv = plistlib.loads(p.read_bytes())
+              assert priv.get("NSPrivacyTracking") is False
+              assert priv.get("NSPrivacyCollectedDataTypes") == []
+              assert "NSPrivacyTrackingDomains" not in priv
+              for entry in priv.get("NSPrivacyAccessedAPITypes", []):
+                  cat = entry["NSPrivacyAccessedAPIType"]
+                  reasons = set(entry["NSPrivacyAccessedAPITypeReasons"])
+                  assert cat in allowed_reasons, f"Unexpected privacy API category in {p}: {cat}"
+                  assert reasons <= allowed_reasons[cat], f"Unexpected reason in {p}: {reasons}"
+          print("Plist, entitlements & PrivacyInfo.xcprivacy compliance passed.")
+          PY
+
+      - name: Verify 8-language xcstrings catalog parity, placeholders & Apple Style Guide
         run: |
           python3 - <<'PY'
           import json
+          import re
+          from collections import Counter
           from pathlib import Path
+
           LANGS = {"en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es"}
+          FMT_RX = re.compile(r"%(?:\d+\$)?(?:ll|l|hh|h|z|t|j)?([@duixXfFeEgGcsp%])")
+          PSEUDO_PLURAL_RX = re.compile(r"\(e?s\)")
+
+          def extract_values(loc_obj):
+              if "stringUnit" in loc_obj:
+                  return [loc_obj["stringUnit"]["value"]]
+              if "variations" in loc_obj and "plural" in loc_obj["variations"]:
+                  vals = []
+                  for form in loc_obj["variations"]["plural"].values():
+                      vals.append(form["stringUnit"]["value"])
+                  return vals
+              return []
+
+          def placeholder_signature(text):
+              specs = [m.group(1) for m in FMT_RX.finditer(text) if m.group(1) != "%"]
+              return Counter(specs)
+
           for p in [
               Path("Packages/EdgePadCore/Sources/EdgePadCore/Resources/Localizable.xcstrings"),
               Path("Sources/Resources/Localizable.xcstrings"),
@@ -56,7 +114,15 @@ jobs:
               for key, entry in data["strings"].items():
                   locs = entry.get("localizations", {})
                   assert set(locs.keys()) == LANGS, f"Missing locales for {p}:{key}: {LANGS - set(locs.keys())}"
-                  for lang, unit in locs.items():
-                      assert unit["stringUnit"]["value"].strip(), f"Empty value for {p}:{key}:{lang}"
+                  en_vals = extract_values(locs["en"])
+                  assert en_vals and all(v.strip() for v in en_vals), f"Empty en value for {p}:{key}"
+                  expected_sig = placeholder_signature(en_vals[0])
+                  for lang, loc_obj in locs.items():
+                      vals = extract_values(loc_obj)
+                      assert vals and all(v.strip() for v in vals), f"Empty value for {p}:{key}:{lang}"
+                      for v in vals:
+                          assert not PSEUDO_PLURAL_RX.search(v), f"Pseudo-plural '(s)' forbidden in {p}:{key}:{lang}: {v}"
+                          sig = placeholder_signature(v)
+                          assert sig == expected_sig, f"Format specifier mismatch in {p}:{key}:{lang}: {sig} != {expected_sig}"
               print(f"OK: {p} ({len(data['strings'])} keys x 8 languages)")
           PY

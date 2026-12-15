@@ -5,29 +5,26 @@ import os
 import Testing
 @testable import EdgePad
 
-@Suite("EdgePad 应用层 ABI、多设备隔离与 EventTap 安全门禁测试")
+@Suite("EdgePad App ABI, Multi-Device Isolation, EventTap Safety & Concurrency Tests")
 struct EdgePadAppTests {
-    @Test("RawMTTouchDecoder 按字面量 64 位 C-ABI 偏移与 0 起始 MTTouchState 精确解码")
-    func rawMTTouchDecoderReadsLiteralCABILayout() {
+    @Test("RawMTTouchDecoder reads literal 64-bit C-ABI offsets and rejects malformed counts/timestamps")
+    func rawMTTouchDecoderReadsLiteralCABILayout() throws {
         // Literal 64-bit Apple MultitouchSupport MTTouch offsets (stride=96):
         // id=+16, state=+20 (2=hover, 3=makeTouch, 4=touching, 5=breakTouch), posX=+32, posY=+36, size=+48
         var buffer = [UInt8](repeating: 0, count: 96 * 3)
         buffer.withUnsafeMutableBytes { rawBuf in
-            // Touch 0: hover (state=2) -> must NOT be active contact
             rawBuf.storeBytes(of: Int32(5), toByteOffset: 16, as: Int32.self)
             rawBuf.storeBytes(of: Int32(2), toByteOffset: 20, as: Int32.self)
             rawBuf.storeBytes(of: Float(0.95), toByteOffset: 32, as: Float.self)
             rawBuf.storeBytes(of: Float(0.42), toByteOffset: 36, as: Float.self)
             rawBuf.storeBytes(of: Float(1.10), toByteOffset: 48, as: Float.self)
 
-            // Touch 1 (stride 96): makeTouch (state=3) -> active contact
             rawBuf.storeBytes(of: Int32(7), toByteOffset: 96 + 16, as: Int32.self)
             rawBuf.storeBytes(of: Int32(3), toByteOffset: 96 + 20, as: Int32.self)
             rawBuf.storeBytes(of: Float(0.05), toByteOffset: 96 + 32, as: Float.self)
             rawBuf.storeBytes(of: Float(0.88), toByteOffset: 96 + 36, as: Float.self)
             rawBuf.storeBytes(of: Float(0.90), toByteOffset: 96 + 48, as: Float.self)
 
-            // Touch 2 (stride 192): breakTouch (state=5) -> must NOT be active contact
             rawBuf.storeBytes(of: Int32(9), toByteOffset: 192 + 16, as: Int32.self)
             rawBuf.storeBytes(of: Int32(5), toByteOffset: 192 + 20, as: Int32.self)
             rawBuf.storeBytes(of: Float(0.96), toByteOffset: 192 + 32, as: Float.self)
@@ -35,8 +32,10 @@ struct EdgePadAppTests {
             rawBuf.storeBytes(of: Float(0.60), toByteOffset: 192 + 48, as: Float.self)
         }
 
-        let decoded: [TouchSample] = buffer.withUnsafeBytes { rawBuf in
-            guard let base = rawBuf.baseAddress else { return [] }
+        let decoded: [TouchSample] = try buffer.withUnsafeBytes { rawBuf in
+            let base = try #require(rawBuf.baseAddress)
+            #expect(RawMTTouchDecoder.decode(from: base, count: -1, timestamp: 12.5).isEmpty)
+            #expect(RawMTTouchDecoder.decode(from: base, count: 3, timestamp: .nan).isEmpty)
             return RawMTTouchDecoder.decode(from: base, count: 3, timestamp: 12.5)
         }
         #expect(decoded.count == 3)
@@ -46,57 +45,78 @@ struct EdgePadAppTests {
         #expect(decoded[2].id == 9 && decoded[2].phase == .breakTouch && !decoded[2].isContactActive)
     }
 
-    @Test("GestureRuntimeBridge 按设备指针隔离双触控板状态并同步冻结/释放光标")
-    func runtimeBridgeIsolatesMultipleTrackpads() {
+    @Test("GestureRuntimeBridge isolates multiple trackpads, expires disconnected pads, and emits zero visualizer wakeups when hidden")
+    func runtimeBridgeIsolatesMultipleTrackpadsAndExpiresStaleFreeze() {
         let freezeHistory = OSAllocatedUnfairLock<[Bool]>(initialState: [])
         let outputCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let visualCount = OSAllocatedUnfairLock<Int>(initialState: 0)
 
         let bridge = GestureRuntimeBridge(
             onFreezeChanged: { frozen, _ in
                 freezeHistory.withLock { $0.append(frozen) }
             },
-            onEvaluation: { eval, _ in
-                outputCount.withLock { $0 += eval.outputs.count }
+            onOutputs: { outputs in
+                outputCount.withLock { $0 += outputs.count }
+            },
+            onVisualizerFrame: { _ in
+                visualCount.withLock { $0 += 1 }
             }
         )
 
         let builtInPad: UInt = 0x1000
         let magicPad: UInt = 0x2000
 
-        // Built-in pad starts right-edge slide
+        // Visualizer hidden: normal center movement must emit ZERO visualizer wakeups and ZERO freeze callbacks
+        bridge.setVisualizerVisible(false)
+        bridge.handleRawTouches(
+            deviceKey: builtInPad,
+            [TouchSample(id: 99, x: 0.50, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 0.1)],
+            timestamp: 0.1,
+            now: 0.1
+        )
+        bridge.handleRawTouches(deviceKey: builtInPad, [], timestamp: 0.2, now: 0.2)
+        #expect(visualCount.withLock { $0 } == 0)
+        #expect(freezeHistory.withLock { $0.isEmpty })
+
+        // Built-in pad starts right-edge slide at now = 1.00
         bridge.handleRawTouches(
             deviceKey: builtInPad,
             [TouchSample(id: 1, x: 0.96, y: 0.40, size: 1.0, phase: .makeTouch, timestamp: 1.0)],
-            timestamp: 1.0
+            timestamp: 1.0,
+            now: 1.0
         )
         bridge.handleRawTouches(
             deviceKey: builtInPad,
             [TouchSample(id: 1, x: 0.96, y: 0.48, size: 1.0, phase: .touching, timestamp: 1.04)],
-            timestamp: 1.04
+            timestamp: 1.04,
+            now: 1.04
         )
         #expect(freezeHistory.withLock { $0.last } == true)
         #expect(outputCount.withLock { $0 } == 1)
 
-        // Idle empty frame from external Magic Trackpad must NOT abort built-in pad's active slide!
-        bridge.handleRawTouches(deviceKey: magicPad, [], timestamp: 1.05)
+        // Idle empty frame from external Magic Trackpad 10ms later must NOT abort built-in pad's active slide
+        bridge.handleRawTouches(deviceKey: magicPad, [], timestamp: 1.05, now: 1.05)
         #expect(freezeHistory.withLock { $0.last } == true)
 
-        // Built-in pad continues sliding smoothly
-        bridge.handleRawTouches(
-            deviceKey: builtInPad,
-            [TouchSample(id: 1, x: 0.96, y: 0.55, size: 1.0, phase: .touching, timestamp: 1.08)],
-            timestamp: 1.08
-        )
-        #expect(outputCount.withLock { $0 } == 2)
+        // Simulate built-in pad abruptly disappearing (e.g., Bluetooth disconnect) for > 0.25s
+        // while external pad continues emitting idle frames -> stale freeze MUST auto-expire!
+        bridge.handleRawTouches(deviceKey: magicPad, [], timestamp: 1.40, now: 1.40)
+        #expect(freezeHistory.withLock { $0.last } == false)
 
-        // Pausing for excluded app immediately releases global cursor freeze
+        // Pausing for excluded app always releases cursor freeze
         bridge.setPausedByExcludedApp(true)
         #expect(freezeHistory.withLock { $0.last } == false)
     }
 
-    @Test("CursorFreezeTapState 看门狗自动解冻、拦截轻点来点按、擦拭锁截止时间与防误解逃生路径")
+    @Test("CursorFreezeTapState watchdog, synthetic pass-through, AZERTY Cmd+Opt+Q, Esc progress & deadline unlock")
     func tapStateSafetyInvariants() {
-        let state = CursorFreezeTapState(onCleanModeUnlockRequested: {})
+        let escProgress = OSAllocatedUnfairLock<[Int]>(initialState: [])
+        let state = CursorFreezeTapState(
+            onCleanModeUnlockRequested: {},
+            onCleanModeEscProgress: { count in
+                escProgress.withLock { $0.append(count) }
+            }
+        )
         let anchor = CGPoint(x: 420, y: 310)
 
         // 1) Frozen cursor locks at anchor & suppresses Tap-to-Click down+up even if unfreeze happens between down and up
@@ -105,22 +125,34 @@ struct EdgePadAppTests {
         #expect(state.evaluateEvent(type: .mouseMoved, now: 10.05, location: CGPoint(x: 500, y: 400)) == .freezeCursorAt(anchor))
         #expect(state.evaluateEvent(type: .leftMouseDown, now: 10.06) == .suppress)
         state.setCursorFrozen(false, timestamp: 10.07)
-        // Paired leftMouseUp must still be swallowed so no orphaned click hits underneath app
         #expect(state.evaluateEvent(type: .leftMouseUp, now: 10.08) == .suppress)
         #expect(state.evaluateEvent(type: .mouseMoved, now: 10.09, location: CGPoint(x: 500, y: 400)) == .passThrough)
 
-        // 2) Watchdog expiry (>160ms without touch update) auto-releases cursor freeze
+        // 2) EdgePad's own synthetic events always pass through
+        state.setCursorFrozen(true, timestamp: 15.0)
+        #expect(
+            state.evaluateEvent(
+                type: .otherMouseDown,
+                now: 15.01,
+                sourceUserData: MediaKeyDispatcher.syntheticEventMagic
+            ) == .passThrough
+        )
+
+        // 3) Watchdog expiry (>160ms without touch update) auto-releases cursor freeze
         state.setCursorFrozen(true, timestamp: 20.0)
         #expect(state.evaluateEvent(type: .mouseMoved, now: 20.25, location: anchor) == .passThrough)
 
-        // 3) Clean Mode suppresses input, ignores autorepeat Esc, unlocks on 3 distinct Esc presses
+        // 4) Clean Mode suppresses input, ignores autorepeat Esc, expires slow Esc presses, unlocks on 3 distinct Esc presses
         state.setCleanModeActive(true, durationSeconds: 60, now: 30.0)
         #expect(state.evaluateEvent(type: .keyDown, now: 30.1, keyCode: 53, isAutorepeat: false) == .suppress)
-        #expect(state.evaluateEvent(type: .keyDown, now: 30.2, keyCode: 53, isAutorepeat: true) == .suppress)
-        #expect(state.evaluateEvent(type: .keyDown, now: 30.3, keyCode: 53, isAutorepeat: false) == .suppress)
-        #expect(state.evaluateEvent(type: .keyDown, now: 30.5, keyCode: 53, isAutorepeat: false) == .unlockCleanModeAndSuppress)
+        // Wait > 2.0s so first Esc expires
+        #expect(state.evaluateEvent(type: .keyDown, now: 33.0, keyCode: 53, isAutorepeat: false) == .suppress)
+        #expect(state.evaluateEvent(type: .keyDown, now: 33.2, keyCode: 53, isAutorepeat: true) == .suppress)
+        #expect(state.evaluateEvent(type: .keyDown, now: 33.4, keyCode: 53, isAutorepeat: false) == .suppress)
+        #expect(state.evaluateEvent(type: .keyDown, now: 33.8, keyCode: 53, isAutorepeat: false) == .unlockCleanModeAndSuppress)
+        #expect(escProgress.withLock { $0 } == [1, 1, 2])
 
-        // 4) Clean Mode Cmd+Opt+Q immediate unlock
+        // 5) Clean Mode Cmd+Opt+Q unlocks on ANSI QWERTY (keyCode 12) AND international layouts (e.g. French AZERTY keyCode 0, char "q")
         state.setCleanModeActive(true, durationSeconds: 60, now: 40.0)
         #expect(
             state.evaluateEvent(
@@ -131,39 +163,62 @@ struct EdgePadAppTests {
                 flags: [.maskCommand, .maskAlternate]
             ) == .unlockCleanModeAndSuppress
         )
+        state.setCleanModeActive(true, durationSeconds: 60, now: 45.0)
+        #expect(
+            state.evaluateEvent(
+                type: .keyDown,
+                now: 45.2,
+                keyCode: 0,
+                unicodeKeyChar: "q",
+                isAutorepeat: false,
+                flags: [.maskCommand, .maskAlternate]
+            ) == .unlockCleanModeAndSuppress
+        )
 
-        // 5) Clean Mode tap-level deadline auto-unlocks even on tapDisabledByTimeout (e.g. Secure Event Input)
+        // 6) Clean Mode tap-level deadline auto-unlocks even on tapDisabledByTimeout
         state.setCleanModeActive(true, durationSeconds: 10, now: 50.0)
         #expect(state.evaluateEvent(type: .mouseMoved, now: 55.0) == .suppress)
         #expect(state.evaluateEvent(type: .tapDisabledByTimeout, now: 61.0) == .unlockCleanModeAndPassThrough)
         #expect(state.evaluateEvent(type: .mouseMoved, now: 61.1) == .passThrough)
     }
 
-    @Test("协调器使用隔离 UserDefaults 进行排除列表增删与默认预设重置，零污染宿主配置")
+    @Test("Coordinator isolated persistence, undo manager reset, and exclusion lookup")
     @MainActor
-    func coordinatorIsolatedPersistenceAndReset() {
+    func coordinatorIsolatedPersistenceAndReset() throws {
         let suiteName = "io.github.dadada98hu.edgepad.apptests.\(UUID().uuidString)"
-        guard let defaults = UserDefaults(suiteName: suiteName) else {
-            Issue.record("Failed to create isolated UserDefaults suite")
-            return
-        }
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
+        let undoManager = UndoManager()
+        undoManager.groupsByEvent = false
         let coord = EdgePadCoordinator(userDefaults: defaults)
-        coord.addExcludedBundleID("org.blenderfoundation.blender")
+        undoManager.beginUndoGrouping()
+        coord.addExcludedBundleID("org.blenderfoundation.blender", undoManager: undoManager)
+        undoManager.endUndoGrouping()
         #expect(coord.configuration.excludedBundleIDs == ["org.blenderfoundation.blender"])
 
-        // Verify persisted into isolated suite, reloadable by a second coordinator instance
         let reloaded = EdgePadCoordinator(userDefaults: defaults)
         #expect(reloaded.configuration.excludedBundleIDs == ["org.blenderfoundation.blender"])
 
-        coord.removeExcludedBundleID("org.blenderfoundation.blender")
+        coord.configuration.leftEdge.action = .disabled
+        undoManager.beginUndoGrouping()
+        coord.resetConfigurationToDefaults(undoManager: undoManager)
+        undoManager.endUndoGrouping()
+        #expect(coord.configuration.leftEdge.action == .brightness)
         #expect(coord.configuration.excludedBundleIDs.isEmpty)
 
-        coord.configuration.leftEdge.action = .disabled
-        coord.resetConfigurationToDefaults()
+        // Undo restores pre-reset configuration including excluded apps; Redo re-applies reset
+        undoManager.undo()
+        #expect(coord.configuration.leftEdge.action == .disabled)
+        #expect(coord.configuration.excludedBundleIDs == ["org.blenderfoundation.blender"])
+        undoManager.redo()
         #expect(coord.configuration.leftEdge.action == .brightness)
-        #expect(coord.configuration.rightEdge.action == .volume)
+        #expect(coord.configuration.excludedBundleIDs.isEmpty)
+        undoManager.undo()
+        #expect(coord.configuration.excludedBundleIDs == ["org.blenderfoundation.blender"])
+
+        coord.removeExcludedBundleID("org.blenderfoundation.blender")
+        #expect(coord.configuration.excludedBundleIDs.isEmpty)
 
         #expect(!coord.hasCompletedInitialSetup)
         coord.markInitialSetupCompleted()
@@ -174,7 +229,7 @@ struct EdgePadAppTests {
         #expect(coord.displayName(forExcludedBundleID: "org.blenderfoundation.blender") == "Blender")
     }
 
-    @Test("MultitouchCallbackRouter 连续 10,000 帧派发保持恒定调用栈深度（零重抽象 thunk 堆叠）")
+    @Test("MultitouchCallbackRouter maintains constant stack depth over 10,000 frames")
     func routerMaintainsConstantStackDepthOverTenThousandFrames() {
         final class StackDepthProbe: MultitouchFrameReceiver {
             struct Metrics {
@@ -218,18 +273,16 @@ struct EdgePadAppTests {
         #expect(metrics.firstDepth == metrics.lastDepth)
     }
 
-    @Test("RawMTTouchDecoder 自动丢弃 NaN / Inf 畸形传感器帧防止下游数值陷阱")
-    func rawMTTouchDecoderRejectsNonFiniteSensorSamples() {
+    @Test("RawMTTouchDecoder discards NaN/Inf sensor samples")
+    func rawMTTouchDecoderRejectsNonFiniteSensorSamples() throws {
         var buffer = [UInt8](repeating: 0, count: 96 * 2)
         buffer.withUnsafeMutableBytes { rawBuf in
-            // Touch 0: NaN x coordinate -> must be rejected
             rawBuf.storeBytes(of: Int32(1), toByteOffset: 16, as: Int32.self)
             rawBuf.storeBytes(of: Int32(4), toByteOffset: 20, as: Int32.self)
             rawBuf.storeBytes(of: Float.nan, toByteOffset: 32, as: Float.self)
             rawBuf.storeBytes(of: Float(0.5), toByteOffset: 36, as: Float.self)
             rawBuf.storeBytes(of: Float(1.0), toByteOffset: 48, as: Float.self)
 
-            // Touch 1: valid finite sample -> must survive
             rawBuf.storeBytes(of: Int32(2), toByteOffset: 96 + 16, as: Int32.self)
             rawBuf.storeBytes(of: Int32(4), toByteOffset: 96 + 20, as: Int32.self)
             rawBuf.storeBytes(of: Float(0.95), toByteOffset: 96 + 32, as: Float.self)
@@ -237,11 +290,51 @@ struct EdgePadAppTests {
             rawBuf.storeBytes(of: Float(1.0), toByteOffset: 96 + 48, as: Float.self)
         }
 
-        let decoded: [TouchSample] = buffer.withUnsafeBytes { rawBuf in
-            guard let base = rawBuf.baseAddress else { return [] }
+        let decoded: [TouchSample] = try buffer.withUnsafeBytes { rawBuf in
+            let base = try #require(rawBuf.baseAddress)
             return RawMTTouchDecoder.decode(from: base, count: 2, timestamp: 1.0)
         }
         #expect(decoded.count == 1)
         #expect(decoded[0].id == 2)
+    }
+
+    @Test("Concurrent HID frame & EventTap evaluation stress test remains race-free")
+    func concurrentBridgeAndTapStressTest() async {
+        let tapState = CursorFreezeTapState(onCleanModeUnlockRequested: {})
+        let bridge = GestureRuntimeBridge(
+            onFreezeChanged: { frozen, ts in
+                tapState.setCursorFrozen(frozen, timestamp: ts)
+            },
+            onOutputs: { _ in }
+        )
+
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask {
+                for i in 0..<500 {
+                    let t = Double(i) * 0.008
+                    bridge.handleRawTouches(
+                        deviceKey: 0x1000,
+                        [TouchSample(id: 1, x: 0.96, y: 0.30 + Double(i % 50) * 0.01, size: 1.0, phase: .touching, timestamp: t)],
+                        timestamp: t,
+                        now: t
+                    )
+                }
+            }
+            group.addTask {
+                for i in 0..<500 {
+                    let t = Double(i) * 0.008
+                    _ = tapState.evaluateEvent(type: .mouseMoved, now: t, location: CGPoint(x: 100, y: 200))
+                }
+            }
+            group.addTask {
+                for i in 0..<50 {
+                    var cfg = EdgePadConfiguration.default
+                    cfg.edgeZoneWidth = 0.08 + Double(i % 10) * 0.01
+                    bridge.updateConfiguration(cfg)
+                }
+            }
+        }
+
+        #expect(bridge.totalFramesProcessed == 500)
     }
 }

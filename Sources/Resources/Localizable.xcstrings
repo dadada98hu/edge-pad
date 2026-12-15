@@ -1,54 +1,161 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%@ (%lld%% · Muted)": {
+    "%@ (%@ · Muted)": {
+      "comment": "Audio output device name with formatted volume percentage and muted state.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ (%2$lld%% · Muted)"
+            "value": "%1$@ (%2$@ · Muted)"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@（%2$lld%% · 静音）"
+            "value": "%1$@（%2$@ · 已静音）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@（%2$lld%% · 靜音）"
+            "value": "%1$@（%2$@ · 已靜音）"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@（%2$lld%% · 消音）"
+            "value": "%1$@（%2$@ · 消音）"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ (%2$lld%% · 음소거)"
+            "value": "%1$@ (%2$@ · 음소거됨)"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ (%2$lld%% · Stumm)"
+            "value": "%1$@ (%2$@ · Stumm)"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ (%2$lld%% · Muet)"
+            "value": "%1$@ (%2$@ · Coupé)"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ (%2$lld%% · Silenciado)"
+            "value": "%1$@ (%2$@ · Silenciado)"
+          }
+        }
+      }
+    },
+    "%@ (%@)": {
+      "comment": "Audio output device name followed by formatted volume percentage.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@（%2$@）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@（%2$@）"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@（%2$@）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "%@ Action": {
+      "comment": "Accessibility label for a corner action picker; %@ is the corner name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Action"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@动作"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@動作"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@のアクション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 동작"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktion für %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action pour %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acción de %@"
           }
         }
       }
@@ -101,6 +208,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sensibilidad (%@)"
+          }
+        }
+      }
+    },
+    "%@ Trigger": {
+      "comment": "Accessibility label for a corner tap trigger picker; %@ is the corner name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Trigger"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@触发方式"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@觸發方式"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@のトリガー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 트리거"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auslöser für %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déclencheur pour %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activación de %@"
           }
         }
       }
@@ -261,54 +421,108 @@
         }
       }
     },
-    "%@, %lld%%": {
+    "%@, %@": {
+      "comment": "VoiceOver label pairing two fields such as title and value or corner and action.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld%%"
+            "value": "%1$@, %2$@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@，%2$lld%%"
+            "value": "%1$@，%2$@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@，%2$lld%%"
+            "value": "%1$@，%2$@"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@、%2$lld%%"
+            "value": "%1$@、%2$@"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld%%"
+            "value": "%1$@, %2$@"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld %%"
+            "value": "%1$@, %2$@"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld %%"
+            "value": "%1$@, %2$@"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, %2$lld %%"
+            "value": "%1$@, %2$@"
+          }
+        }
+      }
+    },
+    "%@, %@, %@": {
+      "comment": "VoiceOver label combining corner name, trigger mode, and bound action.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@，%3$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@，%2$@，%3$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@、%2$@、%3$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$@, %3$@"
           }
         }
       }
@@ -361,58 +575,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@, Silenciado"
-          }
-        }
-      }
-    },
-    "%@s": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@s"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 秒"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 秒"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ 秒"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@초"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ s"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ s"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ s"
           }
         }
       }
@@ -480,13 +642,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "单击"
+            "value": "轻点×1"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單擊"
+            "value": "輕點×1"
           }
         },
         "ja": {
@@ -510,7 +672,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "1× Tap"
+            "value": "Toucher ×1"
           }
         },
         "es": {
@@ -584,13 +746,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "双击"
+            "value": "轻点×2"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "雙擊"
+            "value": "輕點×2"
           }
         },
         "ja": {
@@ -614,65 +776,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "2× Tap"
+            "value": "Toucher ×2"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "2× Toque"
-          }
-        }
-      }
-    },
-    "3-Finger Tap": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3-Finger Tap"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "三指点按"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "三指點按"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3本指タップ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "세 손가락 탭"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3-Finger-Tippen"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap à 3 doigts"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toque con 3 dedos"
           }
         }
       }
@@ -718,7 +828,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap à 3 doigts pour clic central"
+            "value": "Toucher à 3 doigts pour clic central"
           }
         },
         "es": {
@@ -1156,7 +1266,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "加入「%@」"
+            "value": "添加「%@」"
           }
         },
         "zh-Hant": {
@@ -1249,6 +1359,59 @@
         }
       }
     },
+    "Add Excluded App": {
+      "comment": "Undo menu action name for adding an excluded app.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Excluded App"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加排除应用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加入排除 App"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "除外アプリを追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제외 앱 추가"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeschlossene App hinzufügen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter une app exclue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir app excluida"
+          }
+        }
+      }
+    },
     "Adjusting %@ on %@": {
       "localizations": {
         "en": {
@@ -1284,7 +1447,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ am %2$@ anpassen"
+            "value": "%1$@ anpassen (%2$@)"
           }
         },
         "fr": {
@@ -1336,7 +1499,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Genehmigung in Systemeinstellungen nötig"
+            "value": "Genehmigung in den Systemeinstellungen nötig"
           }
         },
         "fr": {
@@ -1388,7 +1551,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps & Tools"
+            "value": "Apps & Werkzeuge"
           }
         },
         "fr": {
@@ -1401,58 +1564,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apps y herramientas"
-          }
-        }
-      }
-    },
-    "Attached %lld trackpad(s)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Attached %lld trackpad(s)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已挂载 %lld 块触控板"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已掛載 %lld 塊觸控式軌跡板"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 台のトラックパッドを接続済み"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "트랙패드 %lld대 연결됨"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Trackpad(s) verbunden"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld trackpad(s) connecté(s)"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld trackpad(s) conectado(s)"
           }
         }
       }
@@ -1717,110 +1828,6 @@
         }
       }
     },
-    "Bottom Left": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bottom Left"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左下角"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左下角"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左下"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "왼쪽 하단"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unten links"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En bas à gauche"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inferior izquierda"
-          }
-        }
-      }
-    },
-    "Bottom Right": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bottom Right"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右下角"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右下角"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右下"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "오른쪽 하단"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unten rechts"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "En bas à droite"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inferior derecha"
-          }
-        }
-      }
-    },
     "Bright": {
       "localizations": {
         "en": {
@@ -2029,54 +2036,286 @@
         }
       }
     },
-    "Clean Mode (%llds left)": {
+    "Bundle ID": {
+      "comment": "Field label for entering a macOS application bundle identifier manually.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clean Mode (%llds left)"
+            "value": "Bundle ID"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "擦拭锁中（剩余 %llds）"
+            "value": "Bundle ID"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "擦拭鎖定中（剩餘 %llds）"
+            "value": "Bundle ID"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "クリーンモード中（残り %lld 秒）"
+            "value": "バンドル ID"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "클린 모드 (%lld초 남음)"
+            "value": "번들 ID"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reinigungsmodus (%lld s verbleibend)"
+            "value": "Bundle-ID"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mode Nettoyage (%lld s restantes)"
+            "value": "Identifiant de paquet"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modo Limpieza (%lld s restantes)"
+            "value": "ID de paquete"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "comment": "Standard cancel button title.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "취소"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annuler"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "Clean Mode": {
+      "comment": "Short App Shortcut title for Clean Mode.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键鼠擦拭锁"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍵鼠擦拭鎖"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーンモード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클린 모드"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinigungsmodus"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode Nettoyage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo Limpieza"
+          }
+        }
+      }
+    },
+    "Clean Mode (%llds left)": {
+      "comment": "Menu bar title while Clean Mode is active; %lld is remaining seconds.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Clean Mode (%lld s left)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Clean Mode (%lld s left)"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "擦拭锁中（剩余 %lld 秒）"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "擦拭鎖定中（剩餘 %lld 秒）"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "クリーンモード中（残り %lld 秒）"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "클린 모드 (%lld초 남음)"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Reinigungsmodus (noch %lld Sekunde)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Reinigungsmodus (noch %lld Sekunden)"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mode Nettoyage (%lld s restante)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Mode Nettoyage (%lld s restantes)"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Modo Limpieza (%lld s restante)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Modo Limpieza (%lld s restantes)"
+                }
+              }
+            }
           }
         }
       }
@@ -2133,6 +2372,59 @@
         }
       }
     },
+    "Clean Mode Active. Press Escape 3 times or Command Option Q to unlock. Auto-unlocks in %lld seconds.": {
+      "comment": "VoiceOver announcement when Clean Mode input lock activates.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean Mode Active. Press Escape 3 times or Command Option Q to unlock. Auto-unlocks in %lld seconds."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键鼠擦拭锁已开启。连按 3 次 Esc 或按下 Command Option Q 即可解锁。将在 %lld 秒后自动解锁。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍵鼠擦拭鎖已開啟。連按 3 次 Esc 或按下 Command Option Q 即可解鎖。將在 %lld 秒後自動解鎖。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーンモードが有効です。解除するには Esc キーを 3 回押すか Command Option Q を押してください。%lld 秒後に自動解除されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클린 모드가 활성화되었습니다. 잠금을 해제하려면 Escape 키를 3번 누르거나 Command Option Q를 누르십시오. %lld초 후 자동으로 해제됩니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinigungsmodus aktiv. Drücke 3-mal Escape oder Befehlstaste-Wahltaste-Q zum Entsperren. Automatische Entsperrung in %lld Sekunden."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode Nettoyage actif. Appuyez 3 fois sur Échap ou sur Commande Option Q pour déverrouiller. Déverrouillage automatique dans %lld secondes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo Limpieza activo. Pulsa Escape 3 veces o Comando Opción Q para desbloquear. Se desbloqueará automáticamente en %lld segundos."
+          }
+        }
+      }
+    },
     "Clean Mode Enabled": {
       "localizations": {
         "en": {
@@ -2181,58 +2473,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modo Limpieza activado"
-          }
-        }
-      }
-    },
-    "Clean Mode Lock": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clean Mode Lock"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "键鼠擦拭锁"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "鍵鼠擦拭鎖"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "クリーンモードロック"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "클린 모드 잠금"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reinigungsmodus-Sperre"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verrouillage Mode Nettoyage"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bloqueo Modo Limpieza"
           }
         }
       }
@@ -2337,6 +2577,165 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modo Limpieza desbloqueado"
+          }
+        }
+      }
+    },
+    "Clean Mode auto-unlocks in 10 seconds.": {
+      "comment": "VoiceOver announcement 10 seconds before Clean Mode automatically unlocks.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean Mode auto-unlocks in 10 seconds."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键鼠擦拭锁将在 10 秒后自动解锁。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍵鼠擦拭鎖將在 10 秒後自動解鎖。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーンモードは 10 秒後に自動解除されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클린 모드가 10초 후 자동으로 해제됩니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Reinigungsmodus wird in 10 Sekunden automatisch entsperrt."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mode Nettoyage se déverrouillera automatiquement dans 10 secondes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Modo Limpieza se desbloqueará automáticamente en 10 segundos."
+          }
+        }
+      }
+    },
+    "Clean Mode could not start. Check Accessibility permission and close password fields.": {
+      "comment": "Shortcuts dialog returned when Clean Mode cannot lock input safely.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean Mode could not start. Check Accessibility permission and close password fields."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法开启键鼠擦拭锁，请检查辅助功能权限并退出密码输入框。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "無法開啟鍵鼠擦拭鎖，請檢查輔助使用權限並離開密碼輸入欄位。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーンモードを開始できませんでした。アクセシビリティ権限を確認し、パスワード入力欄を閉じてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클린 모드를 시작할 수 없습니다. 손쉬운 사용 권한을 확인하고 암호 입력란에서 벗어나세요."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Reinigungsmodus konnte nicht gestartet werden. Prüfe die Bedienungshilfen-Berechtigung und verlasse Passwortfelder."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de démarrer le Mode Nettoyage. Vérifiez l’autorisation Accessibilité et quittez les champs de mot de passe."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo iniciar el Modo Limpieza. Comprueba el permiso de Accesibilidad y sal de los campos de contraseña."
+          }
+        }
+      }
+    },
+    "Clean Mode started for 60 seconds.": {
+      "comment": "Shortcuts dialog returned when Clean Mode starts successfully.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean Mode started for 60 seconds."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "键鼠擦拭锁已开启，将在 60 秒后自动解锁。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鍵鼠擦拭鎖已開啟，將在 60 秒後自動解鎖。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーンモードを 60 秒間開始しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클린 모드가 60초 동안 시작되었습니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinigungsmodus für 60 Sekunden gestartet."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mode Nettoyage démarré pour 60 secondes."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modo Limpieza iniciado durante 60 segundos."
           }
         }
       }
@@ -2497,6 +2896,290 @@
         }
       }
     },
+    "Connected %lld trackpads": {
+      "comment": "Status message showing how many valid trackpads are connected.",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Connected %lld trackpad"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Connected %lld trackpads"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "已连接 %lld 块触控板"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hant": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "已連接 %lld 塊觸控式軌跡板"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld 台のトラックパッドを接続中"
+                }
+              }
+            }
+          }
+        },
+        "ko": {
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "트랙패드 %lld대 연결됨"
+                }
+              }
+            }
+          }
+        },
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Trackpad verbunden"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Trackpads verbunden"
+                }
+              }
+            }
+          }
+        },
+        "fr": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trackpad connecté"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trackpads connectés"
+                }
+              }
+            }
+          }
+        },
+        "es": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trackpad conectado"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld trackpads conectados"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Copied": {
+      "comment": "Temporary confirmation label after copying diagnostics to the clipboard.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已複製"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コピー済み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "복사됨"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiert"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copié"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiado"
+          }
+        }
+      }
+    },
+    "Copy Diagnostics": {
+      "comment": "Button to copy hardware status and recent diagnostic logs to the clipboard.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Diagnostics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制诊断信息"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製診斷資訊"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "診断情報をコピー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "진단 정보 복사"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagnose kopieren"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier le diagnostic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar diagnóstico"
+          }
+        }
+      }
+    },
+    "Copy hardware and recent log summary": {
+      "comment": "Tooltip for the Copy Diagnostics button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy hardware and recent log summary"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制硬件状态与近期诊断日志摘要"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製硬體狀態與近期診斷日誌摘要"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ハードウェア状態と最近の診断ログの概要をコピー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하드웨어 상태 및 최근 진단 로그 요약 복사"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware-Status und aktuelle Diagnoseprotokolle kopieren"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier l’état matériel et le résumé des journaux récents"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar resumen de hardware y registros recientes"
+          }
+        }
+      }
+    },
     "CoreBrightness · Fallback": {
       "localizations": {
         "en": {
@@ -2653,106 +3336,55 @@
         }
       }
     },
-    "Cursor freeze and Clean Mode are now active": {
+    "Could not create macOS power assertion": {
+      "comment": "Error detail shown if IOPMAssertion creation fails.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cursor freeze and Clean Mode are now active"
+            "value": "Could not create macOS power assertion"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "光标防抖拦截与擦拭锁已激活"
+            "value": "无法创建 macOS 电源防休眠断言"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "游標防抖攔截與擦拭鎖已啟用"
+            "value": "無法建立 macOS 電源防休眠宣告"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "カーソル固定とクリーンモードが有効になりました"
+            "value": "macOS の電源アサーションを作成できませんでした"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "커서 고정 및 클린 모드가 활성화되었습니다"
+            "value": "macOS 전원 유지 어설션을 생성할 수 없습니다"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeigerfixierung und Reinigungsmodus sind aktiv"
+            "value": "macOS-Energieassertion konnte nicht erstellt werden"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le gel du curseur et le Mode Nettoyage sont actifs"
+            "value": "Impossible de créer l’assertion d’alimentation macOS"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El bloqueo de cursor y el Modo Limpieza están activos"
-          }
-        }
-      }
-    },
-    "Cursor-Freeze Event Tap": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cursor-Freeze Event Tap"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "防鼠标乱飘拦截"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "防游標偏移攔截"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カーソル固定イベントタップ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "커서 고정 이벤트 탭"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeigerfixierungs-Event-Tap"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Capture de gel du curseur"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bloqueo de cursor"
+            "value": "No se pudo crear la aserción de energía de macOS"
           }
         }
       }
@@ -2878,7 +3510,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "三指輕點辨識中"
+            "value": "三指輕點偵測中"
           }
         },
         "ja": {
@@ -2902,7 +3534,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Détection du tap à 3 doigts"
+            "value": "Détection du toucher à 3 doigts"
           }
         },
         "es": {
@@ -3277,6 +3909,112 @@
         }
       }
     },
+    "EdgePad gestures enabled.": {
+      "comment": "Shortcuts dialog returned when gestures are turned on.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad gestures enabled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已启用触边边缘手势。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已啟用觸邊邊緣手勢。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad のジェスチャを有効にしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad 제스처를 활성화했습니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad-Gesten aktiviert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestes EdgePad activés."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestos de EdgePad activados."
+          }
+        }
+      }
+    },
+    "EdgePad gestures paused.": {
+      "comment": "Shortcuts dialog returned when gestures are paused.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad gestures paused."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停触边边缘手势。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暫停觸邊邊緣手勢。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad のジェスチャを一時停止しました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad 제스처를 일시 정지했습니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad-Gesten pausiert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestes EdgePad mis en pause."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestos de EdgePad en pausa."
+          }
+        }
+      }
+    },
     "EdgePad pauses automatically when switching to an excluded app and resumes immediately when you leave it.": {
       "localizations": {
         "en": {
@@ -3537,54 +4275,55 @@
         }
       }
     },
-    "Enable Accessibility to prevent cursor jitter": {
+    "Enable Accessibility to prevent pointer jitter": {
+      "comment": "Banner hint prompting the user to grant Accessibility permission.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enable Accessibility to prevent cursor jitter"
+            "value": "Enable Accessibility to prevent pointer jitter"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "开启「辅助功能」防止滑动时光标乱飘"
+            "value": "开启辅助功能权限可防止滑动时指针抖动"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "開啟「輔助使用」防止滑動時游標偏移"
+            "value": "開啟輔助使用權限可防止滑動時指標抖動"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "カーソルぶれ防止のためアクセシビリティを有効化"
+            "value": "スライド中のポインタぶれを防ぐにはアクセシビリティを有効にしてください"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "커서 흔들림 방지를 위해 손쉬운 사용 활성화"
+            "value": "슬라이드 중 포인터 흔들림을 방지하려면 손쉬운 사용 권한을 허용하세요"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bedienungshilfen aktivieren für ruhigen Mauszeiger"
+            "value": "Bedienungshilfen aktivieren, um Zeigerruckeln zu verhindern"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activer l’Accessibilité pour figer le curseur"
+            "value": "Activez Accessibilité pour éviter les tremblements du pointeur"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Activa Accesibilidad para evitar el movimiento del cursor"
+            "value": "Activa Accesibilidad para evitar saltos del puntero"
           }
         }
       }
@@ -3637,6 +4376,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activar gestos en los bordes del trackpad"
+          }
+        }
+      }
+    },
+    "Enable an edge or corner action below to try live gestures": {
+      "comment": "Trackpad visualizer idle hint when all edge and corner actions are disabled.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enable an edge or corner action below to try live gestures"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在下方启用边缘或角落动作即可实时试滑"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在下方啟用邊緣或角落動作即可即時試滑"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下でエッジまたはコーナーのアクションを有効にするとライブ操作を試せます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아래에서 가장자리 또는 모서리 동작을 켜면 실시간 제스처를 시험할 수 있습니다"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktiviere unten eine Rand- oder Eckenaktion für Live-Gesten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez une action de bord ou de coin ci-dessous pour essayer les gestes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa abajo una acción de borde o esquina para probar los gestos"
           }
         }
       }
@@ -3797,6 +4589,112 @@
         }
       }
     },
+    "Esc progress: %lld/3": {
+      "comment": "Visual progress label in Clean Mode overlay showing Escape press count.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc progress: %lld/3"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已按 Esc：%lld/3"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已按 Esc：%lld/3"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc 入力: %lld/3"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc 진행: %lld/3"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc-Fortschritt: %lld/3"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échap : %lld/3"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Progreso Esc: %lld/3"
+          }
+        }
+      }
+    },
+    "Escape %lld of 3": {
+      "comment": "VoiceOver announcement for each Escape press during Clean Mode.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escape %lld of 3"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已按 Esc 第 %lld 次，共 3 次"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已按 Esc 第 %lld 次，共 3 次"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc 3 回中 %lld 回目"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escape 3회 중 %lld회"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escape %lld von 3"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échap %lld sur 3"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escape %lld de 3"
+          }
+        }
+      }
+    },
     "Event tap inactive; lock aborted safely": {
       "localizations": {
         "en": {
@@ -3918,7 +4816,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已自動忽略非軌跡板感測器"
+            "value": "已自動忽略非觸控式軌跡板感測器"
           }
         },
         "ja": {
@@ -4005,6 +4903,59 @@
         }
       }
     },
+    "For example, com.adobe.Photoshop": {
+      "comment": "Placeholder example in the manual Bundle ID text field.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For example, com.adobe.Photoshop"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如 com.adobe.Photoshop"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例如 com.adobe.Photoshop"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例: com.adobe.Photoshop"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예: com.adobe.Photoshop"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Beispiel com.adobe.Photoshop"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par exemple, com.adobe.Photoshop"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por ejemplo, com.adobe.Photoshop"
+          }
+        }
+      }
+    },
     "Freeze Pointer During Edge Slide": {
       "localizations": {
         "en": {
@@ -4074,7 +5025,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "授權後可在邊緣滑動時定住游標，並支援鍵鼠擦拭鎖。"
+            "value": "授權後可在邊緣滑動時定住滑鼠指標，並支援鍵鼠擦拭鎖。"
           }
         },
         "ja": {
@@ -4261,6 +5212,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conceder permiso de Accesibilidad…"
+          }
+        }
+      }
+    },
+    "Grant Accessibility to enable 3-finger middle click": {
+      "comment": "HUD subtitle shown when 3-finger middle click is blocked by missing Accessibility permission.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grant Accessibility to enable 3-finger middle click"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请授予辅助功能权限以启用三指中键点按"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請授予輔助使用權限以啟用三指中鍵點按"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3本指中クリックを使うにはアクセシビリティ権限を許可してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "세 손가락 가운데 클릭을 사용하려면 손쉬운 사용 권한을 허용하세요"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedienungshilfen erlauben, um 3-Finger-Mittelklick zu nutzen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorisez Accessibilité pour activer le clic central à 3 doigts"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Concede Accesibilidad para activar el clic central con 3 dedos"
           }
         }
       }
@@ -4473,6 +5477,59 @@
         }
       }
     },
+    "Hardware & Diagnostics…": {
+      "comment": "Menu command to open the Hardware & Gesture Diagnostics sheet.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware & Diagnostics…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬件与诊断…"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "硬體與診斷…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ハードウェアと診断…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하드웨어 및 진단…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware & Diagnose…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matériel et diagnostic…"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware y diagnóstico…"
+          }
+        }
+      }
+    },
     "Hardware & Gesture Diagnostics": {
       "localizations": {
         "en": {
@@ -4681,6 +5738,59 @@
         }
       }
     },
+    "Inspect Hardware & Gesture Diagnostics": {
+      "comment": "VoiceOver label for the Diagnostics button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspect Hardware & Gesture Diagnostics"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看硬件与手势诊断"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "檢視硬體與手勢診斷"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ハードウェアとジェスチャ診断を表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하드웨어 및 제스처 진단 보기"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware- & Gestendiagnose prüfen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consulter le diagnostic matériel et des gestes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inspeccionar diagnóstico de hardware y gestos"
+          }
+        }
+      }
+    },
     "Inspect…": {
       "localizations": {
         "en": {
@@ -4832,7 +5942,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener activo"
+            "value": "Evitar reposo"
           }
         }
       }
@@ -4884,7 +5994,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener activo activado"
+            "value": "Evitar reposo activado"
           }
         }
       }
@@ -4936,7 +6046,166 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener activo desactivado"
+            "value": "Evitar reposo desactivado"
+          }
+        }
+      }
+    },
+    "Keep Awake Unavailable": {
+      "comment": "HUD title when Keep Awake cannot acquire a power assertion.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Awake Unavailable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防休眠不可用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "防休眠無法使用"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープ防止を利用できません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠자기 방지를 사용할 수 없음"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wachhalten nicht verfügbar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintien éveillé indisponible"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evitar reposo no disponible"
+          }
+        }
+      }
+    },
+    "Keep Awake enabled.": {
+      "comment": "Shortcuts dialog returned when Keep Awake is activated.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Awake enabled."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已开启防休眠。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已開啟防休眠。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープ防止を有効にしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠자기 방지를 활성화했습니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wachhalten aktiviert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintien éveillé activé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evitar reposo activado."
+          }
+        }
+      }
+    },
+    "Keep Awake turned off.": {
+      "comment": "Shortcuts dialog returned when Keep Awake is deactivated.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep Awake turned off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已关闭防休眠。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已關閉防休眠。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープ防止をオフにしました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠자기 방지를 껐습니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wachhalten deaktiviert."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maintien éveillé désactivé."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evitar reposo desactivado."
           }
         }
       }
@@ -4952,13 +6221,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "保持唤醒 · %@"
+            "value": "防休眠 · %@"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "保持喚醒 · %@"
+            "value": "防休眠 · %@"
           }
         },
         "ja": {
@@ -4988,7 +6257,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener activo · %@"
+            "value": "Evitar reposo · %@"
           }
         }
       }
@@ -5040,7 +6309,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mantener activo · Activo"
+            "value": "Evitar reposo · Activo"
           }
         }
       }
@@ -5294,7 +6563,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lancer discrètement à l’ouverture"
+            "value": "Lancer discrètement à l’ouverture de session"
           }
         },
         "es": {
@@ -5409,6 +6678,59 @@
         }
       }
     },
+    "Leave password fields before starting Clean Mode": {
+      "comment": "HUD subtitle explaining why Clean Mode cannot start while Secure Event Input is active.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave password fields before starting Clean Mode"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先离开密码输入框后再开启擦拭锁"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "請先離開密碼輸入欄位後再開啟擦拭鎖"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーンモードを開始する前にパスワード入力欄からフォーカスを外してください"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클린 모드를 시작하기 전에 암호 입력란에서 벗어나세요"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verlasse Passwortfelder vor dem Start des Reinigungsmodus"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quittez les champs de mot de passe avant d’activer le Mode Nettoyage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sal de los campos de contraseña antes de iniciar el Modo Limpieza"
+          }
+        }
+      }
+    },
     "Left Brightness · Right Volume · Top-Left Play/Pause · Top-Right Mute": {
       "localizations": {
         "en": {
@@ -5457,58 +6779,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Izq. Brillo · Der. Volumen · Sup. izq. Reproducir · Sup. der. Silenciar"
-          }
-        }
-      }
-    },
-    "Left Edge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Left Edge"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左边缘"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左邊緣"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左エッジ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "왼쪽 가장자리"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Linker Rand"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bord gauche"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Borde izquierdo"
           }
         }
       }
@@ -5721,6 +6991,59 @@
         }
       }
     },
+    "Login item updated": {
+      "comment": "Activity log detail when Launch at Login registration changes.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Login item updated"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已更新登录项状态"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已更新登入項目狀態"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン項目を更新しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "로그인 항목이 업데이트됨"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldeobjekt aktualisiert"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Élément d’ouverture mis à jour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ítem de inicio actualizado"
+          }
+        }
+      }
+    },
     "Middle-click dispatched": {
       "localizations": {
         "en": {
@@ -5732,13 +7055,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "已发送鼠标中键点击"
+            "value": "已发送鼠标中键点按"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "已傳送滑鼠中鍵點擊"
+            "value": "已傳送滑鼠中鍵點按"
           }
         },
         "ja": {
@@ -5981,58 +7304,6 @@
         }
       }
     },
-    "Next Track": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next Track"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下一曲"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下一首"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次のトラック"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다음 트랙"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nächster Titel"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piste suivante"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Siguiente pista"
-          }
-        }
-      }
-    },
     "No compatible trackpad detected.": {
       "localizations": {
         "en": {
@@ -6241,106 +7512,127 @@
         }
       }
     },
-    "No valid trackpad found (filtered %lld non-trackpad sensor(s))": {
+    "No valid trackpad found (filtered %lld non-trackpad sensors)": {
+      "comment": "Status message when only non-trackpad touch devices such as Touch Bar or Magic Mouse are present.",
       "localizations": {
         "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No valid trackpad found (filtered %lld non-trackpad sensor(s))"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No valid trackpad found (filtered %lld non-trackpad sensor)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No valid trackpad found (filtered %lld non-trackpad sensors)"
+                }
+              }
+            }
           }
         },
         "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未找到有效触控板（已过滤 %lld 个非触控板传感器）"
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "未检测到可用触控板（已过滤 %lld 个非触控板传感器）"
+                }
+              }
+            }
           }
         },
         "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未找到有效觸控式軌跡板（已過濾 %lld 個非軌跡板感測器）"
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "未偵測到可用觸控式軌跡板（已過濾 %lld 個非觸控式軌跡板感測器）"
+                }
+              }
+            }
           }
         },
         "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "有効なトラックパッドなし（非トラックパッド %lld 件を除外）"
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "有効なトラックパッドが見つかりません（非トラックパッドセンサー %lld 件を除外）"
+                }
+              }
+            }
           }
         },
         "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "유효한 트랙패드 없음 (비-트랙패드 센서 %lld개 필터링됨)"
+          "variations": {
+            "plural": {
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "유효한 트랙패드를 찾지 못했습니다 (비-트랙패드 센서 %lld개 제외)"
+                }
+              }
+            }
           }
         },
         "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein gültiges Trackpad gefunden (%lld Nicht-Trackpad-Sensoren gefiltert)"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Kein gültiges Trackpad gefunden (%lld Nicht-Trackpad-Sensor gefiltert)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Kein gültiges Trackpad gefunden (%lld Nicht-Trackpad-Sensoren gefiltert)"
+                }
+              }
+            }
           }
         },
         "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aucun trackpad valide trouvé (%lld capteur(s) ignoré(s))"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Aucun trackpad valide détecté (%lld capteur hors trackpad ignoré)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Aucun trackpad valide détecté (%lld capteurs hors trackpad ignorés)"
+                }
+              }
+            }
           }
         },
         "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No se encontró trackpad válido (%lld sensor(es) filtrado(s))"
-          }
-        }
-      }
-    },
-    "Normal cursor movement (passed through)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Normal cursor movement (passed through)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正常光标移动（已放行）"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正常游標移動（已放行）"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通常カーソル移動（パススルー）"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "일반 커서 이동 (통과됨)"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Normale Zeigerbewegung (durchgereicht)"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mouvement normal du curseur"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Movimiento normal del cursor"
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No se encontró ningún trackpad válido (se filtró %lld sensor que no es trackpad)"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "No se encontró ningún trackpad válido (se filtraron %lld sensores que no son trackpad)"
+                }
+              }
+            }
           }
         }
       }
@@ -6445,6 +7737,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Entrada normal restaurada"
+          }
+        }
+      }
+    },
+    "Normal pointer movement (passed through)": {
+      "comment": "Visualizer subtitle when touches are passed through as normal pointer movement.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal pointer movement (passed through)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "常规指针移动（未拦截）"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般指標移動（未攔截）"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常のポインタ移動（パススルー）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일반 포인터 이동 (통과됨)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normale Zeigerbewegung (durchgeleitet)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déplacement normal du pointeur (non intercepté)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Movimiento normal del puntero (sin interceptar)"
           }
         }
       }
@@ -6813,54 +8158,108 @@
         }
       }
     },
-    "Play / Pause": {
+    "Pointer freeze and Clean Mode are now active": {
+      "comment": "Log detail when Accessibility permission becomes active.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Play / Pause"
+            "value": "Pointer freeze and Clean Mode are now active"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "播放 / 暂停"
+            "value": "边缘定住指针与键鼠擦拭锁已就绪"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "播放 / 暫停"
+            "value": "邊緣定住指標與鍵鼠擦拭鎖已就緒"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "再生 / 一時停止"
+            "value": "ポインタ固定とクリーンモードが有効になりました"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "재생 / 일시정지"
+            "value": "포인터 고정 및 클린 모드가 활성화되었습니다"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wiedergabe / Pause"
+            "value": "Zeigerfixierung und Reinigungsmodus sind jetzt aktiv"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lecture / Pause"
+            "value": "Le gel du pointeur et le Mode Nettoyage sont désormais actifs"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reproducir / Pausar"
+            "value": "La congelación del puntero y el Modo Limpieza ya están activos"
+          }
+        }
+      }
+    },
+    "Pointer-Freeze Event Tap": {
+      "comment": "Diagnostics row title for the CGEventTap status.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pointer-Freeze Event Tap"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指针定住事件拦截器"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指標定住事件攔截器"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポインタ固定イベントタップ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "포인터 고정 이벤트 탭"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigerfixierungs-Event-Tap"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capture d’événements du pointeur"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interceptor de congelación de puntero"
           }
         }
       }
@@ -7010,7 +8409,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Appuyez 3× sur Esc pour déverrouiller"
+            "value": "Appuyez 3× sur Échap pour déverrouiller"
           }
         },
         "es": {
@@ -7177,58 +8576,6 @@
         }
       }
     },
-    "Previous Track": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Previous Track"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上一曲"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "上一首"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "前のトラック"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이전 트랙"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorheriger Titel"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Piste précédente"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pista anterior"
-          }
-        }
-      }
-    },
     "Processed Frames": {
       "localizations": {
         "en": {
@@ -7292,13 +8639,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "退出 EdgePad"
+            "value": "退出触边"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "結束 EdgePad"
+            "value": "結束觸邊"
           }
         },
         "ja": {
@@ -7437,6 +8784,59 @@
         }
       }
     },
+    "Refresh hardware and permission status": {
+      "comment": "Tooltip for the Diagnostics Refresh button.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh hardware and permission status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新硬件连接与系统权限状态"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新整理硬體連接與系統權限狀態"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ハードウェア接続とシステム権限の状態を再読み込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "하드웨어 연결 및 시스템 권한 상태 새로 고침"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardware- und Berechtigungsstatus aktualisieren"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualiser l’état du matériel et des autorisations"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actualizar el estado del hardware y los permisos"
+          }
+        }
+      }
+    },
     "Remove %@": {
       "localizations": {
         "en": {
@@ -7485,6 +8885,218 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eliminar %@"
+          }
+        }
+      }
+    },
+    "Remove Excluded App": {
+      "comment": "Undo menu action name for removing an excluded app.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Excluded App"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除排除应用"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除排除 App"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "除外アプリを削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제외 앱 제거"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgeschlossene App entfernen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer une app exclue"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar app excluida"
+          }
+        }
+      }
+    },
+    "Requires Accessibility permission to freeze pointer movement.": {
+      "comment": "Inline explanation under the Freeze Pointer toggle when Accessibility permission is missing.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requires Accessibility permission to freeze pointer movement."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要辅助功能权限才能在滑动时定住指针。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要輔助使用權限才能在滑動時定住指標。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スライド中にポインタを固定するにはアクセシビリティ権限が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "슬라이드 중 포인터를 고정하려면 손쉬운 사용 권한이 필요합니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erfordert die Bedienungshilfen-Berechtigung zum Fixieren des Zeigers."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nécessite l’autorisation Accessibilité pour figer le pointeur."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Requiere el permiso de Accesibilidad para congelar el puntero."
+          }
+        }
+      }
+    },
+    "Reset Settings": {
+      "comment": "Undo menu action name when resetting all EdgePad settings.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置设置"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重設設定"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定をリセット"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정 재설정"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen zurücksetzen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser les réglages"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer ajustes"
+          }
+        }
+      }
+    },
+    "Reset all EdgePad settings to defaults?": {
+      "comment": "Confirmation dialog title before resetting all settings.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset all EdgePad settings to defaults?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要将所有触边设置恢复为默认值吗？"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要將所有觸邊設定回復為預設值嗎？"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての EdgePad 設定をデフォルトにリセットしますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모든 EdgePad 설정을 기본값으로 재설정할까요?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle EdgePad-Einstellungen auf Standard zurücksetzen?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réinitialiser tous les réglages d’EdgePad par défaut ?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Restablecer todos los ajustes de EdgePad a los valores predeterminados?"
           }
         }
       }
@@ -7576,7 +9188,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Am %@ bereit — nach oben oder unten wischen"
+            "value": "%@ erkannt — nach oben oder unten wischen"
           }
         },
         "fr": {
@@ -7589,58 +9201,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "En %@ — desliza arriba o abajo"
-          }
-        }
-      }
-    },
-    "Right Edge": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Right Edge"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右边缘"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右邊緣"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右エッジ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "오른쪽 가장자리"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rechter Rand"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bord droit"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Borde derecho"
           }
         }
       }
@@ -7853,6 +9413,59 @@
         }
       }
     },
+    "Secure Input Active": {
+      "comment": "HUD title when Clean Mode is blocked because a password field holds Secure Event Input.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secure Input Active"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全输入已激活"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全輸入已啟用"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セキュア入力が有効です"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보안 입력 활성화됨"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichere Eingabe aktiv"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisie sécurisée active"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrada segura activa"
+          }
+        }
+      }
+    },
     "Settings…": {
       "localizations": {
         "en": {
@@ -7864,7 +9477,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "偏好设置…"
+            "value": "设置…"
           }
         },
         "zh-Hant": {
@@ -7957,6 +9570,165 @@
         }
       }
     },
+    "Shows a non-destructive HUD preview for this corner action.": {
+      "comment": "Accessibility hint for corner preview buttons in the trackpad visualizer.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows a non-destructive HUD preview for this corner action."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅预览此角落动作的悬浮提示，不会修改系统设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "僅預覽此角落動作的懸浮提示，不會修改系統設定。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定を変更せず、このコーナーアクションの HUD プレビューのみを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정을 변경하지 않고 이 모서리 동작의 HUD 미리보기만 표시합니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt nur eine HUD-Vorschau für diese Eckenaktion, ohne Systemeinstellungen zu ändern."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche uniquement un aperçu HUD de cette action sans modifier les réglages système."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra solo una vista previa HUD de esta acción sin cambiar los ajustes del sistema."
+          }
+        }
+      }
+    },
+    "Shows the floating HUD preview without changing system settings.": {
+      "comment": "Accessibility hint for edge preview buttons in the trackpad visualizer.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shows the floating HUD preview without changing system settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示悬浮提示预览，不会修改系统设置。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顯示懸浮提示預覽，不會修改系統設定。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定を変更せずにフローティング HUD プレビューを表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시스템 설정을 변경하지 않고 플로팅 HUD 미리보기를 표시합니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die HUD-Vorschau an, ohne Systemeinstellungen zu ändern."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche l’aperçu du bandeau flottant sans modifier les réglages système."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra la vista previa del HUD flotante sin cambiar los ajustes del sistema."
+          }
+        }
+      }
+    },
+    "Slide an active edge band or click it to preview the HUD": {
+      "comment": "Trackpad visualizer idle hint when edge gestures are active.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide an active edge band or click it to preview the HUD"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沿已启用的边缘上下滑动，或点按边缘预览悬浮提示"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "沿已啟用的邊緣上下滑動，或點按邊緣預覽懸浮提示"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効なエッジをスライドするか、クリックして HUD をプレビューします"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "활성 가장자리를 슬라이드하거나 클릭해 HUD를 미리 보세요"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am aktiven Rand wischen oder klicken, um das HUD anzuzeigen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glissez sur un bord actif ou cliquez dessus pour prévisualiser le bandeau"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza por un borde activo o haz clic en él para ver la vista previa del HUD"
+          }
+        }
+      }
+    },
     "Slide the left edge for brightness, right edge for volume": {
       "localizations": {
         "en": {
@@ -8005,6 +9777,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desliza a la izquierda para brillo y a la derecha para volumen"
+          }
+        }
+      }
+    },
+    "Start Clean Mode Lock": {
+      "comment": "App Intent title for starting Clean Mode from Shortcuts.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start Clean Mode Lock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启键鼠擦拭锁"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟鍵鼠擦拭鎖"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリーンモードロックを開始"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "클린 모드 잠금 시작"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reinigungsmodus-Sperre starten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer le Mode Nettoyage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar bloqueo Modo Limpieza"
           }
         }
       }
@@ -8269,6 +10094,59 @@
         }
       }
     },
+    "Temporarily blocks keyboard and trackpad input for 60 seconds so you can wipe your Mac.": {
+      "comment": "App Intent description for Start Clean Mode Lock.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporarily blocks keyboard and trackpad input for 60 seconds so you can wipe your Mac."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "临时锁定键盘与触控板输入 60 秒，方便安全擦拭你的 Mac。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暫時鎖定鍵盤與觸控式軌跡板輸入 60 秒，方便安全擦拭您的 Mac。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac を安全に拭けるよう、キーボードとトラックパッド入力を 60 秒間一時ロックします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac을 안전하게 닦을 수 있도록 60초 동안 키보드와 트랙패드 입력을 임시 차단합니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blockiert Tastatur- und Trackpad-Eingaben für 60 Sekunden, damit du deinen Mac sicher reinigen kannst."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloque temporairement le clavier et le trackpad pendant 60 secondes pour nettoyer votre Mac en toute sécurité."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquea temporalmente el teclado y el trackpad durante 60 segundos para limpiar tu Mac con seguridad."
+          }
+        }
+      }
+    },
     "Temporarily blocks keyboard and trackpad input. Press Esc 3× or ⌘⌥Q to unlock.": {
       "localizations": {
         "en": {
@@ -8310,7 +10188,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bloque temporairement clavier et trackpad. Appuyez 3× sur Esc ou ⌘⌥Q pour déverrouiller."
+            "value": "Bloque temporairement le clavier et le trackpad. Appuyez 3× sur Échap ou ⌘⌥Q pour déverrouiller."
           }
         },
         "es": {
@@ -8321,158 +10199,320 @@
         }
       }
     },
-    "Temporarily prevent display sleep; also toggleable from the menu bar.": {
+    "Temporarily prevent display sleep; also available from the menu bar.": {
+      "comment": "Description under Keep Awake in Apps & Tools.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Temporarily prevent display sleep; also toggleable from the menu bar."
+            "value": "Temporarily prevent display sleep; also available from the menu bar."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "临时阻止 Mac 息屏，也可在顶部菜单栏随时切换。"
+            "value": "临时防止屏幕休眠，也可随时在菜单栏快速切换。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫時阻止 Mac 休眠，亦可從頂部選單列隨時切換。"
+            "value": "暫時防止螢幕休眠，也可隨時從選單列快速切換。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ディスプレイのスリープを一時防止します。メニューバーからも切替可能です。"
+            "value": "ディスプレイのスリープを一時的に防ぎます。メニューバーからも切り替えられます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "일시적으로 Mac 화면 꺼짐을 방지하며 메뉴 막대에서도 전환할 수 있습니다."
+            "value": "일시적으로 화면 잠자기를 방지합니다. 메뉴 막대에서도 전환할 수 있습니다."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verhindert vorübergehend den Ruhezustand; auch über die Menüleiste steuerbar."
+            "value": "Verhindert vorübergehend den Ruhezustand des Displays; auch über die Menüleiste verfügbar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empêche temporairement la mise en veille ; aussi accessible depuis la barre des menus."
+            "value": "Empêche temporairement la mise en veille de l’écran ; également disponible dans la barre des menus."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Evita temporalmente el reposo de la pantalla; también desde la barra de menús."
+            "value": "Evita temporalmente el reposo de la pantalla; también disponible en la barra de menús."
           }
         }
       }
     },
-    "Top Left": {
+    "This resets all gesture bindings, sensitivity thresholds, and your excluded apps list. You can undo this change with ⌘Z.": {
+      "comment": "Confirmation dialog message before resetting all settings.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top Left"
+            "value": "This resets all gesture bindings, sensitivity thresholds, and your excluded apps list. You can undo this change with ⌘Z."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "左上角"
+            "value": "此操作会恢复所有手势绑定、灵敏度阈值与排除应用列表。你可以按 ⌘Z 撤销。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "左上角"
+            "value": "此操作會回復所有手勢設定、靈敏度閾值與排除 App 清單。您可以按 ⌘Z 復原。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "左上"
+            "value": "すべてのジェスチャ割り当て、感度しきい値、除外アプリ一覧を初期化します。⌘Z で取り消せます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "왼쪽 상단"
+            "value": "모든 제스처 할당, 민감도 임계값 및 제외 앱 목록이 초기화됩니다. ⌘Z로 실행 취소할 수 있습니다."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oben links"
+            "value": "Dadurch werden alle Gesten, Empfindlichkeiten und ausgeschlossenen Apps zurückgesetzt. Mit ⌘Z kannst du dies widerrufen."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En haut à gauche"
+            "value": "Tous les gestes, seuils de sensibilité et apps exclues seront réinitialisés. Vous pouvez annuler avec ⌘Z."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Superior izquierda"
+            "value": "Esto restablece todos los gestos, umbrales de sensibilidad y apps excluidas. Puedes deshacerlo con ⌘Z."
           }
         }
       }
     },
-    "Top Right": {
+    "Tip: Disable “Look up & data detectors” (3-finger tap) in System Settings > Trackpad to avoid duplicate actions.": {
+      "comment": "Helpful tip explaining how to avoid macOS system 3-finger tap lookup conflict.",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Top Right"
+            "value": "Tip: Disable “Look up & data detectors” (3-finger tap) in System Settings > Trackpad to avoid duplicate actions."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "右上角"
+            "value": "提示：建议在「系统设置 > 触控板」中关闭三指“查询与数据检测器”，避免同时触发系统查词。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "右上角"
+            "value": "提示：建議在「系統設定 > 觸控式軌跡板」中關閉三指「查詢與資料偵測器」，以避免同時觸發系統查詢。"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "右上"
+            "value": "ヒント: 重複動作を防ぐため、「システム設定 > トラックパッド」で 3 本指の「調べる＆データ検出」をオフにすることをおすすめします。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "오른쪽 상단"
+            "value": "팁: 중복 동작을 방지하려면 ‘시스템 설정 > 트랙패드’에서 세 손가락 ‘찾아보기 및 데이터 탐색기’를 끄세요."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Oben rechts"
+            "value": "Tipp: Deaktiviere „Nachschlagen & Datenerkennung“ (3-Finger-Tippen) unter Systemeinstellungen > Trackpad, um doppelte Aktionen zu vermeiden."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En haut à droite"
+            "value": "Astuce : désactivez « Recherche et détecteurs de données » (3 doigts) dans Réglages Système > Trackpad pour éviter les doubles actions."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Superior derecha"
+            "value": "Consejo: desactiva «Consultar y detectores de datos» (3 dedos) en Ajustes del Sistema > Trackpad para evitar acciones duplicadas."
+          }
+        }
+      }
+    },
+    "Toggle EdgePad Gestures": {
+      "comment": "App Intent title for toggling EdgePad edge gestures.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle EdgePad Gestures"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换触边边缘手势"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換觸邊邊緣手勢"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad ジェスチャを切り替え"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad 제스처 전환"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad-Gesten umschalten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer/désactiver les gestes EdgePad"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alternar gestos de EdgePad"
+          }
+        }
+      }
+    },
+    "Toggle Gestures": {
+      "comment": "Short App Shortcut title for toggling edge gestures.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle Gestures"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换手势"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換手勢"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ジェスチャ切替"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제스처 전환"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesten umschalten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Basculer les gestes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alternar gestos"
+          }
+        }
+      }
+    },
+    "Toggle Keep Awake": {
+      "comment": "App Intent title for toggling Keep Awake.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toggle Keep Awake"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换防休眠"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切換防休眠"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スリープ防止を切り替え"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "잠자기 방지 전환"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wachhalten umschalten"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activer/désactiver Maintien éveillé"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alternar Evitar reposo"
           }
         }
       }
@@ -8598,7 +10638,7 @@
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "軌跡板手勢運行中 · 可直接在軌跡板邊緣試滑"
+            "value": "觸控式軌跡板手勢執行中 · 可直接在觸控式軌跡板邊緣試滑"
           }
         },
         "ja": {
@@ -8732,7 +10772,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivar Mantener activo"
+            "value": "Desactivar Evitar reposo"
           }
         }
       }
@@ -8837,6 +10877,112 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activar"
+          }
+        }
+      }
+    },
+    "Turns EdgePad display Keep Awake on or off.": {
+      "comment": "App Intent description for Toggle Keep Awake.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns EdgePad display Keep Awake on or off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启或关闭触边屏幕防休眠。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟或關閉觸邊螢幕防休眠。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad のディスプレイのスリープ防止をオンまたはオフにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad 화면 잠자기 방지를 켜거나 끕니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schaltet das EdgePad-Display-Wachhalten ein oder aus."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active ou désactive le maintien éveillé de l’écran d’EdgePad."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa o desactiva Evitar reposo de pantalla en EdgePad."
+          }
+        }
+      }
+    },
+    "Turns EdgePad trackpad edge gestures on or off.": {
+      "comment": "App Intent description for Toggle EdgePad Gestures.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turns EdgePad trackpad edge gestures on or off."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开启或关闭触边触控板边缘手势。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開啟或關閉觸邊觸控式軌跡板邊緣手勢。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad のトラックパッドエッジジェスチャをオンまたはオフにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "EdgePad 트랙패드 가장자리 제스처를 켜거나 끕니다."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schaltet EdgePad-Trackpad-Randgesten ein oder aus."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active ou désactive les gestes de bord du trackpad d’EdgePad."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa o desactiva los gestos en los bordes del trackpad de EdgePad."
           }
         }
       }
@@ -9008,13 +11154,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "解锁 (%llds)"
+            "value": "解锁（%lld 秒）"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "解鎖 (%llds)"
+            "value": "解鎖（%lld 秒）"
           }
         },
         "ja": {
@@ -9305,110 +11451,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volumen %lld %%"
-          }
-        }
-      }
-    },
-    "e.g. com.adobe.Photoshop": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "e.g. com.adobe.Photoshop"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如 com.adobe.Photoshop"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例如 com.adobe.Photoshop"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "例: com.adobe.Photoshop"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "예: com.adobe.Photoshop"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "z. B. com.adobe.Photoshop"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ex. com.adobe.Photoshop"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ej. com.adobe.Photoshop"
-          }
-        }
-      }
-    },
-    "·": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "·"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "·"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "·"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "·"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "·"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "·"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "·"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "·"
           }
         }
       }

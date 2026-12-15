@@ -2,6 +2,7 @@ import AppKit
 import CoreFoundation
 import EdgePadCore
 import Foundation
+import IOKit
 import os
 import QuartzCore
 
@@ -63,50 +64,124 @@ enum RawMTTouchDecoder {
     }
 }
 
+struct VisualizerFrameSnapshot: Sendable {
+    let phase: EnginePhase
+    let activeZone: TrackpadZone?
+    let touches: [TouchSample]
+    let totalFramesProcessed: UInt64
+}
+
 /// Real-time lock-protected runtime bridge evaluated directly on the HID callback thread
 /// so cursor freezing reacts in microseconds before mouseMoved events reach apps.
-/// Isolates gesture state per hardware trackpad (`deviceKey`) so built-in and external
-/// Magic Trackpads never clobber one another.
+/// Isolates gesture state per hardware trackpad (`deviceKey`), expires disconnected devices,
+/// and splits lossless gesture outputs from visualizer-only telemetry so background touches
+/// incur zero unnecessary main-thread wakeups.
 final class GestureRuntimeBridge: Sendable {
-    struct State {
+    private struct DeviceFreezeRecord {
+        var frozen: Bool
+        var lastSeen: CFTimeInterval
+    }
+
+    private struct DeviceVisualState {
+        var phase: EnginePhase
+        var activeZone: TrackpadZone?
+        var touches: [TouchSample]
+        var lastSeen: CFTimeInterval
+    }
+
+    private struct State {
         var enginesByDevice: [UInt: TrackpadGestureEngine] = [:]
-        var frozenByDevice: [UInt: Bool] = [:]
+        var frozenByDevice: [UInt: DeviceFreezeRecord] = [:]
+        var visualByDevice: [UInt: DeviceVisualState] = [:]
         var configuration = EdgePadConfiguration.default
         var isPausedByExcludedApp = false
         var isCleanModeActive = false
         var isVisualizerVisible = false
-        var lastDispatchedPhase: EnginePhase = .idle
+        var lastAnyFrozen = false
         var frameCount: UInt64 = 0
     }
 
+    /// Any device that stops sending HID frames for longer than this interval (e.g., Bluetooth disconnect)
+    /// automatically releases its cursor freeze vote so it can never defeat the EventTap watchdog.
+    static let staleDeviceFreezeExpiry: CFTimeInterval = 0.25
+
     private let lock = OSAllocatedUnfairLock(initialState: State())
-    private let onEvaluation: @Sendable (FrameEvaluation, [TouchSample]) -> Void
     private let onFreezeChanged: @Sendable (Bool, CFTimeInterval) -> Void
+    private let onOutputs: @Sendable ([GestureOutput]) -> Void
+    private let onVisualizerFrame: (@Sendable (VisualizerFrameSnapshot) -> Void)?
 
     init(
         onFreezeChanged: @escaping @Sendable (Bool, CFTimeInterval) -> Void,
-        onEvaluation: @escaping @Sendable (FrameEvaluation, [TouchSample]) -> Void
+        onOutputs: @escaping @Sendable ([GestureOutput]) -> Void,
+        onVisualizerFrame: (@Sendable (VisualizerFrameSnapshot) -> Void)? = nil
     ) {
         self.onFreezeChanged = onFreezeChanged
-        self.onEvaluation = onEvaluation
+        self.onOutputs = onOutputs
+        self.onVisualizerFrame = onVisualizerFrame
+    }
+
+    /// Convenience initializer preserving compatibility with evaluation-based test probes.
+    convenience init(
+        onFreezeChanged: @escaping @Sendable (Bool, CFTimeInterval) -> Void,
+        onEvaluation: @escaping @Sendable (FrameEvaluation, [TouchSample]) -> Void
+    ) {
+        self.init(
+            onFreezeChanged: onFreezeChanged,
+            onOutputs: { outputs in
+                if !outputs.isEmpty {
+                    onEvaluation(
+                        FrameEvaluation(
+                            phase: .idle,
+                            shouldFreezeCursor: false,
+                            outputs: outputs,
+                            activeZone: nil,
+                            filteredTouches: []
+                        ),
+                        []
+                    )
+                }
+            },
+            onVisualizerFrame: { snap in
+                onEvaluation(
+                    FrameEvaluation(
+                        phase: snap.phase,
+                        shouldFreezeCursor: false,
+                        outputs: [],
+                        activeZone: snap.activeZone,
+                        filteredTouches: snap.touches
+                    ),
+                    snap.touches
+                )
+            }
+        )
     }
 
     func updateConfiguration(_ configuration: EdgePadConfiguration) {
         let sanitized = configuration.clamped()
-        lock.withLock { state in
+        let shouldUnfreeze = lock.withLock { state -> Bool in
             state.configuration = sanitized
             if !sanitized.isEnabled {
                 state.enginesByDevice.removeAll()
                 state.frozenByDevice.removeAll()
+                state.visualByDevice.removeAll()
+                let wasFrozen = state.lastAnyFrozen
+                state.lastAnyFrozen = false
+                return wasFrozen
             }
+            return false
         }
-        if !sanitized.isEnabled {
+        if shouldUnfreeze || !sanitized.isEnabled {
             onFreezeChanged(false, CACurrentMediaTime())
         }
     }
 
     func setVisualizerVisible(_ visible: Bool) {
-        lock.withLock { $0.isVisualizerVisible = visible }
+        lock.withLock { state in
+            state.isVisualizerVisible = visible
+            if !visible {
+                state.visualByDevice.removeAll()
+            }
+        }
     }
 
     func setPausedByExcludedApp(_ paused: Bool) {
@@ -115,6 +190,8 @@ final class GestureRuntimeBridge: Sendable {
             if paused {
                 state.enginesByDevice.removeAll()
                 state.frozenByDevice.removeAll()
+                state.visualByDevice.removeAll()
+                state.lastAnyFrozen = false
             }
         }
         if paused {
@@ -128,6 +205,8 @@ final class GestureRuntimeBridge: Sendable {
             if active {
                 state.enginesByDevice.removeAll()
                 state.frozenByDevice.removeAll()
+                state.visualByDevice.removeAll()
+                state.lastAnyFrozen = false
             }
         }
         if active {
@@ -139,52 +218,129 @@ final class GestureRuntimeBridge: Sendable {
         lock.withLock { state in
             state.enginesByDevice.removeAll()
             state.frozenByDevice.removeAll()
-            state.lastDispatchedPhase = .idle
+            state.visualByDevice.removeAll()
+            state.lastAnyFrozen = false
         }
         onFreezeChanged(false, CACurrentMediaTime())
     }
 
-    func handleRawTouches(deviceKey: UInt = 0, _ samples: [TouchSample], timestamp: Double) {
-        let now = CACurrentMediaTime()
-        let result: (evaluation: FrameEvaluation, anyFrozen: Bool, shouldNotifyMain: Bool) = lock.withLock { state in
+    func handleRawTouches(
+        deviceKey: UInt = 0,
+        _ samples: [TouchSample],
+        timestamp: Double,
+        now: CFTimeInterval = CACurrentMediaTime()
+    ) {
+        let result: (
+            outputs: [GestureOutput],
+            anyFrozen: Bool,
+            shouldNotifyFreeze: Bool,
+            visualizerSnapshot: VisualizerFrameSnapshot?
+        ) = lock.withLock { state in
             state.frameCount &+= 1
-            if state.isCleanModeActive || state.isPausedByExcludedApp {
+            let framesTotal = state.frameCount
+
+            if !state.configuration.isEnabled || state.isCleanModeActive || state.isPausedByExcludedApp {
                 state.enginesByDevice.removeAll()
                 state.frozenByDevice.removeAll()
-                let idle = FrameEvaluation(
-                    phase: .idle,
-                    shouldFreezeCursor: false,
-                    outputs: [],
-                    activeZone: nil,
-                    filteredTouches: []
-                )
-                let changed = state.lastDispatchedPhase != .idle
-                state.lastDispatchedPhase = .idle
-                return (idle, false, changed || state.isVisualizerVisible)
+                state.visualByDevice.removeAll()
+                let wasFrozen = state.lastAnyFrozen
+                state.lastAnyFrozen = false
+                let snap: VisualizerFrameSnapshot? = state.isVisualizerVisible
+                    ? VisualizerFrameSnapshot(phase: .idle, activeZone: nil, touches: [], totalFramesProcessed: framesTotal)
+                    : nil
+                return ([], false, wasFrozen, snap)
             }
 
-            var engine = state.enginesByDevice[deviceKey] ?? TrackpadGestureEngine()
-            let eval = engine.processFrame(
+            // In-place mutation avoids copying TrackpadGestureEngine out and back every 8ms frame.
+            let eval = state.enginesByDevice[deviceKey, default: TrackpadGestureEngine()].processFrame(
                 touches: samples,
                 timestamp: timestamp,
                 configuration: state.configuration
             )
-            state.enginesByDevice[deviceKey] = engine
-            state.frozenByDevice[deviceKey] = eval.shouldFreezeCursor
-            let anyFrozen = state.frozenByDevice.values.contains(true)
 
-            let phaseChanged = eval.phase != state.lastDispatchedPhase
-            let shouldNotify = !eval.outputs.isEmpty || state.isVisualizerVisible || phaseChanged
-            if shouldNotify {
-                state.lastDispatchedPhase = eval.phase
+            state.frozenByDevice[deviceKey] = DeviceFreezeRecord(frozen: eval.shouldFreezeCursor, lastSeen: now)
+
+            // Prune disconnected/stale devices so a vanished Bluetooth pad can never hold cursor frozen.
+            var anyFrozen = false
+            var staleKeys: [UInt] = []
+            for (key, rec) in state.frozenByDevice {
+                if (now - rec.lastSeen) > Self.staleDeviceFreezeExpiry {
+                    staleKeys.append(key)
+                } else if rec.frozen {
+                    anyFrozen = true
+                }
             }
-            return (eval, anyFrozen, shouldNotify)
+            for staleKey in staleKeys {
+                state.frozenByDevice.removeValue(forKey: staleKey)
+                state.enginesByDevice.removeValue(forKey: staleKey)
+                state.visualByDevice.removeValue(forKey: staleKey)
+            }
+
+            // Only acquire CursorFreezeTapState.lock when frozen or transitioning out of frozen.
+            let shouldNotifyFreeze = anyFrozen || state.lastAnyFrozen
+            state.lastAnyFrozen = anyFrozen
+
+            var visualizerSnapshot: VisualizerFrameSnapshot?
+            if state.isVisualizerVisible {
+                let activeSamples = samples.filter(\.isContactActive)
+                state.visualByDevice[deviceKey] = DeviceVisualState(
+                    phase: eval.phase,
+                    activeZone: eval.activeZone,
+                    touches: activeSamples,
+                    lastSeen: now
+                )
+                let aggregated = Self.aggregateVisualizerState(from: state.visualByDevice, totalFrames: framesTotal)
+                visualizerSnapshot = aggregated
+            }
+
+            return (eval.outputs, anyFrozen, shouldNotifyFreeze, visualizerSnapshot)
         }
 
-        // Update cursor freeze state synchronously on HID thread to eliminate pointer drift.
-        onFreezeChanged(result.anyFrozen, now)
-        if result.shouldNotifyMain {
-            onEvaluation(result.evaluation, samples)
+        if result.shouldNotifyFreeze {
+            onFreezeChanged(result.anyFrozen, now)
+        }
+        if !result.outputs.isEmpty {
+            AppLogger.signposter.emitEvent("GestureOutputDispatched")
+            onOutputs(result.outputs)
+        }
+        if let snap = result.visualizerSnapshot {
+            onVisualizerFrame?(snap)
+        }
+    }
+
+    private static func aggregateVisualizerState(
+        from states: [UInt: DeviceVisualState],
+        totalFrames: UInt64
+    ) -> VisualizerFrameSnapshot {
+        var bestPhase: EnginePhase = .idle
+        var bestPriority = -1
+        var bestZone: TrackpadZone?
+        var bestTouches: [TouchSample] = []
+
+        for entry in states.values {
+            let prio = phasePriority(entry.phase, touchCount: entry.touches.count)
+            if prio > bestPriority {
+                bestPriority = prio
+                bestPhase = entry.phase
+                bestZone = entry.activeZone
+                bestTouches = entry.touches
+            }
+        }
+
+        return VisualizerFrameSnapshot(
+            phase: bestPhase,
+            activeZone: bestZone,
+            touches: bestTouches,
+            totalFramesProcessed: totalFrames
+        )
+    }
+
+    private static func phasePriority(_ phase: EnginePhase, touchCount: Int) -> Int {
+        switch phase {
+        case .edgeActive: return 50 + touchCount
+        case .edgeArmed, .cornerCandidate, .threeFingerCandidate: return 40 + touchCount
+        case .disarmed: return 20 + touchCount
+        case .idle: return touchCount > 0 ? 10 + touchCount : 0
         }
     }
 
@@ -273,6 +429,123 @@ private final class MTDeviceAttachmentStore {
     }
 }
 
+/// Nonisolated IOKit hotplug observer for `AppleMultitouchDevice` attach/detach events.
+/// Observes only I/O Registry service lifecycle (does NOT open IOHIDManager; zero Input Monitoring prompt).
+private final class MultitouchHotplugBox {
+    private var notificationPort: IONotificationPortRef?
+    private var matchedIterator: io_iterator_t = 0
+    private var terminatedIterator: io_iterator_t = 0
+    private var callbackContext: Unmanaged<HotplugCallbackTarget>?
+
+    final class HotplugCallbackTarget {
+        let onDeviceTopologyChanged: () -> Void
+        init(onDeviceTopologyChanged: @escaping () -> Void) {
+            self.onDeviceTopologyChanged = onDeviceTopologyChanged
+        }
+    }
+
+    func start(onDeviceTopologyChanged: @escaping () -> Void) {
+        stop()
+        guard let port = IONotificationPortCreate(kIOMainPortDefault) else {
+            AppLogger.general.warning("IONotificationPortCreate returned nil; hotplug auto-refresh disabled")
+            return
+        }
+        guard let runLoopSource = IONotificationPortGetRunLoopSource(port)?.takeUnretainedValue() else {
+            IONotificationPortDestroy(port)
+            return
+        }
+        CFRunLoopAddSource(CFRunLoopGetMain(), runLoopSource, .commonModes)
+
+        let target = HotplugCallbackTarget(onDeviceTopologyChanged: onDeviceTopologyChanged)
+        let retained = Unmanaged.passRetained(target)
+        let refcon = retained.toOpaque()
+
+        let callback: IOServiceMatchingCallback = { refcon, iterator in
+            var changed = false
+            while true {
+                let service = IOIteratorNext(iterator)
+                if service == 0 { break }
+                IOObjectRelease(service)
+                changed = true
+            }
+            guard changed, let refcon else { return }
+            let box = Unmanaged<HotplugCallbackTarget>.fromOpaque(refcon).takeUnretainedValue()
+            box.onDeviceTopologyChanged()
+        }
+
+        var matched: io_iterator_t = 0
+        if let matchDict = IOServiceMatching("AppleMultitouchDevice") {
+            let kr = IOServiceAddMatchingNotification(
+                port,
+                kIOFirstMatchNotification,
+                matchDict,
+                callback,
+                refcon,
+                &matched
+            )
+            if kr == KERN_SUCCESS {
+                // Drain initial existing devices to arm future notifications.
+                while true {
+                    let s = IOIteratorNext(matched)
+                    if s == 0 { break }
+                    IOObjectRelease(s)
+                }
+                matchedIterator = matched
+            }
+        }
+
+        var terminated: io_iterator_t = 0
+        if let termDict = IOServiceMatching("AppleMultitouchDevice") {
+            let kr = IOServiceAddMatchingNotification(
+                port,
+                kIOTerminatedNotification,
+                termDict,
+                callback,
+                refcon,
+                &terminated
+            )
+            if kr == KERN_SUCCESS {
+                while true {
+                    let s = IOIteratorNext(terminated)
+                    if s == 0 { break }
+                    IOObjectRelease(s)
+                }
+                terminatedIterator = terminated
+            }
+        }
+
+        if matchedIterator == 0 && terminatedIterator == 0 {
+            retained.release()
+            IONotificationPortDestroy(port)
+            return
+        }
+
+        notificationPort = port
+        callbackContext = retained
+    }
+
+    func stop() {
+        if matchedIterator != 0 {
+            IOObjectRelease(matchedIterator)
+            matchedIterator = 0
+        }
+        if terminatedIterator != 0 {
+            IOObjectRelease(terminatedIterator)
+            terminatedIterator = 0
+        }
+        if let port = notificationPort {
+            IONotificationPortDestroy(port)
+            notificationPort = nil
+        }
+        callbackContext?.release()
+        callbackContext = nil
+    }
+
+    deinit {
+        stop()
+    }
+}
+
 @MainActor
 final class MultitouchTrackpadMonitor {
     private typealias MTDeviceCreateListFn = @convention(c) () -> Unmanaged<CFArray>?
@@ -293,8 +566,9 @@ final class MultitouchTrackpadMonitor {
     private var getIDFn: MTDeviceGetIDFn?
 
     private let attachmentStore = MTDeviceAttachmentStore()
-    private var wakeObserver: (any NSObjectProtocol)?
-    private var wakeRefreshTask: Task<Void, Never>?
+    private let workspaceObservers = NotificationObserverBox(center: NSWorkspace.shared.notificationCenter)
+    private let hotplugBox = MultitouchHotplugBox()
+    private var debouncedRefreshTask: Task<Void, Never>?
     private var isStopped = true
 
     private(set) var detectedTrackpads: [TrackpadSurfaceDescriptor] = []
@@ -313,6 +587,7 @@ final class MultitouchTrackpadMonitor {
         let path = "/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport"
         guard let handle = dlopen(path, RTLD_LAZY) else {
             lastStatusMessage = String(localized: "Unable to load MultitouchSupport framework")
+            AppLogger.general.error("dlopen MultitouchSupport failed")
             return
         }
         frameworkHandle = handle
@@ -335,7 +610,12 @@ final class MultitouchTrackpadMonitor {
         isStopped = false
         MultitouchCallbackRouter.shared.setReceiver(receiver)
         attachDevices()
-        installWakeObserver()
+        installSystemObservers()
+        hotplugBox.start { [weak self] in
+            MainActor.assumeIsolated {
+                self?.scheduleDebouncedRefresh(delayMilliseconds: 350)
+            }
+        }
     }
 
     func refreshDevices() {
@@ -347,43 +627,79 @@ final class MultitouchTrackpadMonitor {
 
     func stop() {
         isStopped = true
-        wakeRefreshTask?.cancel()
-        wakeRefreshTask = nil
-        if let wakeObserver {
-            NSWorkspace.shared.notificationCenter.removeObserver(wakeObserver)
-            self.wakeObserver = nil
-        }
+        debouncedRefreshTask?.cancel()
+        debouncedRefreshTask = nil
+        workspaceObservers.removeAll()
+        hotplugBox.stop()
         attachmentStore.detachAll()
         MultitouchCallbackRouter.shared.setReceiver(nil)
         isRunning = false
         lastStatusMessage = String(localized: "Stopped")
     }
 
-    private func installWakeObserver() {
-        guard wakeObserver == nil else { return }
-        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+    private func scheduleDebouncedRefresh(delayMilliseconds: Int) {
+        guard !isStopped else { return }
+        debouncedRefreshTask?.cancel()
+        debouncedRefreshTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(delayMilliseconds), tolerance: .milliseconds(50))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled, let self, !self.isStopped else { return }
+            self.refreshDevices()
+        }
+    }
+
+    private func installSystemObservers() {
+        workspaceObservers.removeAll()
+        let center = NSWorkspace.shared.notificationCenter
+
+        let wakeToken = center.addObserver(
             forName: NSWorkspace.didWakeNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor [weak self] in
-                guard let self, !self.isStopped else { return }
-                self.wakeRefreshTask?.cancel()
-                self.wakeRefreshTask = Task { @MainActor [weak self] in
-                    try? await Task.sleep(for: .milliseconds(600))
-                    guard !Task.isCancelled, let self, !self.isStopped else { return }
-                    self.refreshDevices()
-                }
+            MainActor.assumeIsolated {
+                self?.scheduleDebouncedRefresh(delayMilliseconds: 600)
             }
         }
+        workspaceObservers.add(wakeToken)
+
+        let screenWakeToken = center.addObserver(
+            forName: NSWorkspace.screensDidWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.scheduleDebouncedRefresh(delayMilliseconds: 400)
+            }
+        }
+        workspaceObservers.add(screenWakeToken)
+
+        let sessionResignToken = center.addObserver(
+            forName: NSWorkspace.sessionDidResignActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.onBeforeRefresh?()
+            }
+        }
+        workspaceObservers.add(sessionResignToken)
     }
 
     private func attachDevices() {
         attachmentStore.detachAll()
 
-        guard let createListFn, let registerFn, let startFn else {
+        guard let createListFn,
+              let registerFn,
+              let startFn,
+              attachmentStore.stopFn != nil,
+              attachmentStore.unregisterFn != nil else {
             isRunning = false
             lastStatusMessage = String(localized: "MultitouchSupport symbols unavailable")
+            AppLogger.general.error("Required MultitouchSupport symbols are missing")
             return
         }
 
@@ -407,8 +723,14 @@ final class MultitouchTrackpadMonitor {
             var width: Int32 = 0
             var height: Int32 = 0
             _ = getDimensionsFn?(devRef, &width, &height)
+
             var devID: UInt64 = UInt64(bitPattern: Int64(idx + 1))
-            _ = getIDFn?(devRef, &devID)
+            if let getIDFn {
+                var queriedID: UInt64 = 0
+                if getIDFn(devRef, &queriedID) == 0 && queriedID != 0 {
+                    devID = queriedID
+                }
+            }
             let builtIn = (isBuiltInFn?(devRef) ?? 0) != 0
 
             let descriptor = TrackpadSurfaceDescriptor(
@@ -433,9 +755,11 @@ final class MultitouchTrackpadMonitor {
         ignoredSensors = skippedDescriptors
         isRunning = !attachmentStore.attachedDevices.isEmpty
         if isRunning {
-            lastStatusMessage = String(localized: "Attached \(validDescriptors.count) trackpad(s)")
+            lastStatusMessage = String(localized: "Connected \(validDescriptors.count) trackpads")
+            AppLogger.general.info("Connected \(validDescriptors.count, privacy: .public) trackpad(s), filtered \(skippedDescriptors.count, privacy: .public)")
         } else {
-            lastStatusMessage = String(localized: "No valid trackpad found (filtered \(skippedDescriptors.count) non-trackpad sensor(s))")
+            lastStatusMessage = String(localized: "No valid trackpad found (filtered \(skippedDescriptors.count) non-trackpad sensors)")
+            AppLogger.general.warning("No valid trackpad found; filtered \(skippedDescriptors.count, privacy: .public) sensor(s)")
         }
         onDevicesChanged?(validDescriptors, skippedDescriptors)
     }

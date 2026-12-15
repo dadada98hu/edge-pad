@@ -1,11 +1,36 @@
+import AppKit
 import CoreGraphics
 import Foundation
 import ObjectiveC.runtime
+import os
 
 struct BrightnessStatusSnapshot: Equatable, Sendable {
     let brightness: Float
     let backendDescription: String
     let isHardwareReadable: Bool
+}
+
+private enum DisplayServicesLoader {
+    typealias CanChangeFn = @convention(c) (CGDirectDisplayID) -> UInt8
+    typealias GetBrightnessFn = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
+    typealias SetBrightnessFn = @convention(c) (CGDirectDisplayID, Float) -> Int32
+
+    struct Symbols: Sendable {
+        let canChange: CanChangeFn?
+        let getBrightness: GetBrightnessFn?
+        let setBrightness: SetBrightnessFn?
+    }
+
+    static let symbols: Symbols = {
+        let path = "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices"
+        guard let handle = dlopen(path, RTLD_LAZY) else {
+            return Symbols(canChange: nil, getBrightness: nil, setBrightness: nil)
+        }
+        let canChange = dlsym(handle, "DisplayServicesCanChangeBrightness").map { unsafeBitCast($0, to: CanChangeFn.self) }
+        let getFn = dlsym(handle, "DisplayServicesGetBrightness").map { unsafeBitCast($0, to: GetBrightnessFn.self) }
+        let setFn = dlsym(handle, "DisplayServicesSetBrightness").map { unsafeBitCast($0, to: SetBrightnessFn.self) }
+        return Symbols(canChange: canChange, getBrightness: getFn, setBrightness: setFn)
+    }()
 }
 
 private final class CoreBrightnessClientBox {
@@ -31,65 +56,115 @@ private final class CoreBrightnessClientBox {
 }
 
 /// 3-tier resilient macOS brightness controller:
-/// Tier 1: DisplayServices.framework (smooth continuous built-in panel control when lid is open),
-/// Tier 2: CoreBrightness.framework BrightnessSystemClient (fallback read/write),
+/// Tier 1: DisplayServices.framework (smooth continuous control for active controllable display),
+/// Tier 2: CoreBrightness.framework BrightnessSystemClient (only when an active awake built-in display exists),
 /// Tier 3: HID NX_KEYTYPE_BRIGHTNESS_UP/DOWN step pulses (fallback for clamshell/external displays).
 @MainActor
 final class SystemBrightnessController {
-    private typealias CanChangeFn = @convention(c) (CGDirectDisplayID) -> Bool
-    private typealias GetBrightnessFn = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Float>) -> Int32
-    private typealias SetBrightnessFn = @convention(c) (CGDirectDisplayID, Float) -> Int32
-
-    private var dsHandle: UnsafeMutableRawPointer?
-    private var canChangeFn: CanChangeFn?
-    private var getFn: GetBrightnessFn?
-    private var setFn: SetBrightnessFn?
+    private struct TargetDisplayInfo {
+        let displayID: CGDirectDisplayID
+        let hasAwakeBuiltIn: Bool
+        let targetIsBuiltIn: Bool
+    }
 
     private var coreBrightnessBox: CoreBrightnessClientBox?
     private var virtualBrightnessFallback: Float = 0.5
     private var hidStepAccumulator: Float = 0
     private var savedBrightnessBeforeDim: Float?
 
+    private let appObservers = NotificationObserverBox(center: NotificationCenter.default)
+    private let workspaceObservers = NotificationObserverBox(center: NSWorkspace.shared.notificationCenter)
+    var onDisplaysChanged: (() -> Void)?
+
     init() {
-        loadDisplayServices()
         coreBrightnessBox = CoreBrightnessClientBox()
+        installDisplayObservers()
     }
 
-    private func loadDisplayServices() {
-        let path = "/System/Library/PrivateFrameworks/DisplayServices.framework/DisplayServices"
-        guard let handle = dlopen(path, RTLD_LAZY) else { return }
-        dsHandle = handle
-        if let s = dlsym(handle, "DisplayServicesCanChangeBrightness") {
-            canChangeFn = unsafeBitCast(s, to: CanChangeFn.self)
+    private func installDisplayObservers() {
+        let screenToken = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.handleDisplayTopologyChanged()
+            }
         }
-        if let s = dlsym(handle, "DisplayServicesGetBrightness") {
-            getFn = unsafeBitCast(s, to: GetBrightnessFn.self)
+        appObservers.add(screenToken)
+
+        let wakeToken = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.handleDisplayTopologyChanged()
+            }
         }
-        if let s = dlsym(handle, "DisplayServicesSetBrightness") {
-            setFn = unsafeBitCast(s, to: SetBrightnessFn.self)
-        }
+        workspaceObservers.add(wakeToken)
     }
 
-    private func targetDisplayID() -> CGDirectDisplayID {
+    private func handleDisplayTopologyChanged() {
+        hidStepAccumulator = 0
+        savedBrightnessBeforeDim = nil
+        coreBrightnessBox = CoreBrightnessClientBox()
+        onDisplaysChanged?()
+    }
+
+    private func canChangeDisplayServices(_ displayID: CGDirectDisplayID) -> Bool {
+        guard let fn = DisplayServicesLoader.symbols.canChange else { return false }
+        return fn(displayID) != 0
+    }
+
+    private func targetDisplayInfo() -> TargetDisplayInfo {
         var displayCount: UInt32 = 0
         var displays = [CGDirectDisplayID](repeating: 0, count: 16)
-        if CGGetOnlineDisplayList(16, &displays, &displayCount) == .success {
+        var activeIDs: [CGDirectDisplayID] = []
+        if CGGetActiveDisplayList(16, &displays, &displayCount) == .success {
             for idx in 0..<Int(displayCount) {
-                if CGDisplayIsBuiltin(displays[idx]) != 0 {
-                    return displays[idx]
+                let id = displays[idx]
+                if CGDisplayIsAsleep(id) == 0 {
+                    activeIDs.append(id)
                 }
             }
         }
-        return CGMainDisplayID()
+
+        let awakeBuiltIn = activeIDs.first { CGDisplayIsBuiltin($0) != 0 }
+        let mainID = CGMainDisplayID()
+
+        // Prefer controllable active main display (e.g., Apple Studio Display or built-in main screen).
+        if activeIDs.contains(mainID) && canChangeDisplayServices(mainID) {
+            return TargetDisplayInfo(
+                displayID: mainID,
+                hasAwakeBuiltIn: awakeBuiltIn != nil,
+                targetIsBuiltIn: CGDisplayIsBuiltin(mainID) != 0
+            )
+        }
+        if let builtIn = awakeBuiltIn {
+            return TargetDisplayInfo(
+                displayID: builtIn,
+                hasAwakeBuiltIn: true,
+                targetIsBuiltIn: true
+            )
+        }
+        return TargetDisplayInfo(
+            displayID: activeIDs.first ?? mainID,
+            hasAwakeBuiltIn: false,
+            targetIsBuiltIn: false
+        )
     }
 
     func currentBrightness() -> BrightnessStatusSnapshot {
-        let displayID = targetDisplayID()
+        currentBrightness(using: targetDisplayInfo())
+    }
 
+    private func currentBrightness(using info: TargetDisplayInfo) -> BrightnessStatusSnapshot {
         // Tier 1: DisplayServices
-        if let canChangeFn, let getFn, canChangeFn(displayID) {
+        if canChangeDisplayServices(info.displayID),
+           let getFn = DisplayServicesLoader.symbols.getBrightness {
             var value: Float = 0
-            if getFn(displayID, &value) == 0, value.isFinite {
+            if getFn(info.displayID, &value) == 0, value.isFinite {
                 let clamped = min(max(value, 0), 1)
                 virtualBrightnessFallback = clamped
                 return BrightnessStatusSnapshot(
@@ -100,8 +175,9 @@ final class SystemBrightnessController {
             }
         }
 
-        // Tier 2: CoreBrightness BrightnessSystemClient
-        if let cbValue = readCoreBrightnessNormalized() {
+        // Tier 2: CoreBrightness (only when an awake built-in panel exists; never hijack clamshell external monitors)
+        if info.hasAwakeBuiltIn && info.targetIsBuiltIn,
+           let cbValue = readCoreBrightnessNormalized() {
             virtualBrightnessFallback = cbValue
             return BrightnessStatusSnapshot(
                 brightness: cbValue,
@@ -120,21 +196,25 @@ final class SystemBrightnessController {
 
     @discardableResult
     func setBrightness(_ target: Float) -> BrightnessStatusSnapshot {
-        let clamped = target.isFinite ? min(max(target, 0), 1) : 0.5
-        let displayID = targetDisplayID()
+        setBrightness(target, using: targetDisplayInfo())
+    }
 
-        if let canChangeFn, let setFn, canChangeFn(displayID) {
-            if setFn(displayID, clamped) == 0 {
-                virtualBrightnessFallback = clamped
-                return BrightnessStatusSnapshot(
-                    brightness: clamped,
-                    backendDescription: String(localized: "DisplayServices · Smooth Built-in"),
-                    isHardwareReadable: true
-                )
-            }
+    @discardableResult
+    private func setBrightness(_ target: Float, using info: TargetDisplayInfo) -> BrightnessStatusSnapshot {
+        let clamped = target.isFinite ? min(max(target, 0), 1) : 0.5
+
+        if canChangeDisplayServices(info.displayID),
+           let setFn = DisplayServicesLoader.symbols.setBrightness,
+           setFn(info.displayID, clamped) == 0 {
+            virtualBrightnessFallback = clamped
+            return BrightnessStatusSnapshot(
+                brightness: clamped,
+                backendDescription: String(localized: "DisplayServices · Smooth Built-in"),
+                isHardwareReadable: true
+            )
         }
 
-        if writeCoreBrightnessNormalized(clamped) {
+        if info.hasAwakeBuiltIn && info.targetIsBuiltIn && writeCoreBrightnessNormalized(clamped) {
             virtualBrightnessFallback = clamped
             return BrightnessStatusSnapshot(
                 brightness: clamped,
@@ -152,24 +232,32 @@ final class SystemBrightnessController {
     }
 
     func adjustBrightness(by delta: Float) -> BrightnessStatusSnapshot {
-        let status = currentBrightness()
+        guard delta.isFinite else { return currentBrightness() }
+        let info = targetDisplayInfo()
+        let status = currentBrightness(using: info)
         let next = min(max(status.brightness + delta, 0), 1)
 
         if status.isHardwareReadable {
             hidStepAccumulator = 0
-            return setBrightness(next)
+            return setBrightness(next, using: info)
         }
 
-        // Tier 3: Quantize continuous swipe delta into 1/16 HID brightness key pulses.
+        // Tier 3: Quantize continuous swipe delta into 1/16 HID brightness key pulses (capped per frame).
         hidStepAccumulator += delta
         let stepSize: Float = 1.0 / 16.0
-        while hidStepAccumulator >= stepSize {
+        var emitted = 0
+        while hidStepAccumulator >= stepSize && emitted < 4 {
             MediaKeyDispatcher.postMediaKey(.brightnessUp)
             hidStepAccumulator -= stepSize
+            emitted += 1
         }
-        while hidStepAccumulator <= -stepSize {
+        while hidStepAccumulator <= -stepSize && emitted < 4 {
             MediaKeyDispatcher.postMediaKey(.brightnessDown)
             hidStepAccumulator += stepSize
+            emitted += 1
+        }
+        if emitted == 4 {
+            hidStepAccumulator = 0
         }
         virtualBrightnessFallback = next
         return BrightnessStatusSnapshot(
@@ -180,7 +268,8 @@ final class SystemBrightnessController {
     }
 
     func toggleDimScreen() -> BrightnessStatusSnapshot {
-        let status = currentBrightness()
+        let info = targetDisplayInfo()
+        let status = currentBrightness(using: info)
         if !status.isHardwareReadable {
             // Tier 3 HID mode: pulse actual brightness keys so the screen genuinely dims/restores.
             if savedBrightnessBeforeDim != nil && virtualBrightnessFallback <= 0.12 {
@@ -204,10 +293,10 @@ final class SystemBrightnessController {
         }
         if let saved = savedBrightnessBeforeDim, status.brightness <= 0.12 {
             savedBrightnessBeforeDim = nil
-            return setBrightness(max(saved, 0.35))
+            return setBrightness(max(saved, 0.35), using: info)
         } else {
             savedBrightnessBeforeDim = max(status.brightness, 0.35)
-            return setBrightness(0.06)
+            return setBrightness(0.06, using: info)
         }
     }
 
@@ -220,16 +309,20 @@ final class SystemBrightnessController {
         guard let unmanaged = fn(client, selector, "DisplayBrightness" as NSString) else { return nil }
         let rawObj = unmanaged.takeRetainedValue()
         if let dict = rawObj as? [String: Any], let num = dict["Brightness"] as? NSNumber {
-            return min(max(num.floatValue, 0), 1)
+            let v = num.floatValue
+            guard v.isFinite else { return nil }
+            return min(max(v, 0), 1)
         }
         if let num = rawObj as? NSNumber {
-            return min(max(num.floatValue, 0), 1)
+            let v = num.floatValue
+            guard v.isFinite else { return nil }
+            return min(max(v, 0), 1)
         }
         return nil
     }
 
     private func writeCoreBrightnessNormalized(_ value: Float) -> Bool {
-        guard let client = coreBrightnessBox?.client else { return false }
+        guard value.isFinite, let client = coreBrightnessBox?.client else { return false }
         let selector = NSSelectorFromString("setProperty:forKey:")
         guard let method = class_getInstanceMethod(type(of: client), selector) else { return false }
         typealias SetPropFn = @convention(c) (AnyObject, Selector, AnyObject, NSString) -> ObjCBool

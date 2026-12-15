@@ -168,8 +168,13 @@ public struct EdgeBinding: Codable, Equatable, Sendable {
         EdgeBinding(
             action: action,
             inverted: inverted,
-            sensitivity: min(max(sensitivity, 0.4), 3.0)
+            sensitivity: Self.clampFinite(sensitivity, min: 0.4, max: 3.0, fallback: 1.25)
         )
+    }
+
+    private static func clampFinite(_ value: Double, min lower: Double, max upper: Double, fallback: Double) -> Double {
+        guard value.isFinite else { return fallback }
+        return Swift.min(Swift.max(value, lower), upper)
     }
 }
 
@@ -275,18 +280,24 @@ public struct EdgePadConfiguration: Codable, Equatable, Sendable {
     }
 
     /// Zero-allocation scalar clamping for real-time 120Hz HID touch frames (skips string/Set sorting).
+    /// Also sanitizes IEEE-754 NaN/Inf values so malformed inputs can never bypass bounds checks.
     public func clampedScalarsOnly() -> EdgePadConfiguration {
         var copy = self
         copy.leftEdge = leftEdge.clamped()
         copy.rightEdge = rightEdge.clamped()
-        copy.edgeZoneWidth = min(max(edgeZoneWidth, 0.06), 0.20)
-        copy.cornerWidth = min(max(cornerWidth, 0.10), 0.24)
-        copy.cornerHeight = min(max(cornerHeight, 0.14), 0.30)
-        copy.activationDeadzone = min(max(activationDeadzone, 0.012), 0.060)
-        copy.verticalDominanceRatio = min(max(verticalDominanceRatio, 1.0), 2.5)
-        copy.maxPalmSize = min(max(maxPalmSize, 1.5), 5.0)
-        copy.hudAutoHideDelay = min(max(hudAutoHideDelay, 0.5), 3.0)
+        copy.edgeZoneWidth = Self.clampFinite(edgeZoneWidth, min: 0.06, max: 0.20, fallback: 0.11)
+        copy.cornerWidth = Self.clampFinite(cornerWidth, min: 0.10, max: 0.24, fallback: 0.16)
+        copy.cornerHeight = Self.clampFinite(cornerHeight, min: 0.14, max: 0.30, fallback: 0.22)
+        copy.activationDeadzone = Self.clampFinite(activationDeadzone, min: 0.012, max: 0.060, fallback: 0.024)
+        copy.verticalDominanceRatio = Self.clampFinite(verticalDominanceRatio, min: 1.0, max: 2.5, fallback: 1.35)
+        copy.maxPalmSize = Self.clampFinite(maxPalmSize, min: 1.5, max: 5.0, fallback: 2.8)
+        copy.hudAutoHideDelay = Self.clampFinite(hudAutoHideDelay, min: 0.5, max: 3.0, fallback: 1.25)
         return copy
+    }
+
+    private static func clampFinite(_ value: Double, min lower: Double, max upper: Double, fallback: Double) -> Double {
+        guard value.isFinite else { return fallback }
+        return Swift.min(Swift.max(value, lower), upper)
     }
 
     public func clamped() -> EdgePadConfiguration {

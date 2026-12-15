@@ -25,6 +25,7 @@
 		B6807850A5338DE75675B6B7 /* EdgePadCore in Frameworks */ = {isa = PBXBuildFile; productRef = 11DA222C20E459C64B917832 /* EdgePadCore */; };
 		BC920419632E50BE9C2C923A /* CursorFreezeEventTap.swift in Sources */ = {isa = PBXBuildFile; fileRef = D70874F3C8A88AD6C348C536 /* CursorFreezeEventTap.swift */; };
 		C049FFBED60711DD663198F3 /* TrackpadVisualizerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA814F9DFFF4EFE5A0779B96 /* TrackpadVisualizerView.swift */; };
+		C43FD386AA858AB36AEEDB28 /* EdgePadAppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E439ADE8C2B5EB1EF5E08AC6 /* EdgePadAppIntents.swift */; };
 		C825A10ED47D655A28D2A6FE /* MultitouchTrackpadMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6C18CE36283E6699DD8AEF62 /* MultitouchTrackpadMonitor.swift */; };
 		C8C0F23E490D74AE0E559F9C /* EdgePadCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C1E964C2930743A250E9C5C /* EdgePadCoordinator.swift */; };
 		D5BB47719B1E30A6CB33AB58 /* EdgePadCore in Frameworks */ = {isa = PBXBuildFile; productRef = 81D855F2696A05EF38DB841B /* EdgePadCore */; };
@@ -67,6 +68,7 @@
 		B50D74EEB558C73737C55022 /* FloatingHUDPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingHUDPanelController.swift; sourceTree = "<group>"; };
 		BA094026A8FD23DA1586E6E1 /* EdgePadAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgePadAppTests.swift; sourceTree = "<group>"; };
 		D70874F3C8A88AD6C348C536 /* CursorFreezeEventTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorFreezeEventTap.swift; sourceTree = "<group>"; };
+		E439ADE8C2B5EB1EF5E08AC6 /* EdgePadAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgePadAppIntents.swift; sourceTree = "<group>"; };
 		F6DA082638C4BA76BE3FFA8D /* EdgePadApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgePadApp.swift; sourceTree = "<group>"; };
 		FA814F9DFFF4EFE5A0779B96 /* TrackpadVisualizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadVisualizerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -176,6 +178,7 @@
 			children = (
 				67A8019E5216174BFDA04586 /* AppLogger.swift */,
 				F6DA082638C4BA76BE3FFA8D /* EdgePadApp.swift */,
+				E439ADE8C2B5EB1EF5E08AC6 /* EdgePadAppIntents.swift */,
 				4C1E964C2930743A250E9C5C /* EdgePadCoordinator.swift */,
 			);
 			path = App;
@@ -344,6 +347,7 @@
 				BC920419632E50BE9C2C923A /* CursorFreezeEventTap.swift in Sources */,
 				193AE361B8A977F658A86041 /* DiagnosticsView.swift in Sources */,
 				62149B3119539A25109C0143 /* EdgePadApp.swift in Sources */,
+				C43FD386AA858AB36AEEDB28 /* EdgePadAppIntents.swift in Sources */,
 				C8C0F23E490D74AE0E559F9C /* EdgePadCoordinator.swift in Sources */,
 				7E3CA5C52C6F6AA0C6E90D80 /* FloatingHUDPanelController.swift in Sources */,
 				2B94A25A97F9D598CF571D79 /* GestureConfigView.swift in Sources */,
@@ -380,6 +384,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_ENABLE_STACK_ZERO_INIT = YES;
 				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
 				CLANG_WARN_BOOL_CONVERSION = YES;
 				CLANG_WARN_COMMA = YES;
@@ -405,7 +410,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_DEBUG_DYLIB = NO;
@@ -423,13 +428,14 @@
 				);
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_SHADOW = YES;
 				GCC_WARN_UNDECLARED_SELECTOR = YES;
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -495,6 +501,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CLANG_ENABLE_OBJC_ARC = YES;
 				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_ENABLE_STACK_ZERO_INIT = YES;
 				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
 				CLANG_WARN_BOOL_CONVERSION = YES;
 				CLANG_WARN_COMMA = YES;
@@ -520,7 +527,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_DEBUG_DYLIB = NO;
@@ -532,13 +539,14 @@
 				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
 				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_SHADOW = YES;
 				GCC_WARN_UNDECLARED_SELECTOR = YES;
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.1.0;
+				MARKETING_VERSION = 1.2.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -577,6 +585,8 @@
 				CODE_SIGN_ENTITLEMENTS = "Sources/Resources/EdgePad-macOS.entitlements";
 				CODE_SIGN_IDENTITY = "$(inherited)";
 				COMBINE_HIDPI_IMAGES = YES;
+				DEAD_CODE_STRIPPING = YES;
+				DEPLOYMENT_POSTPROCESSING = YES;
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
@@ -589,6 +599,9 @@
 				PRODUCT_MODULE_NAME = EdgePad;
 				PRODUCT_NAME = EdgePad;
 				SDKROOT = macosx;
+				STRIP_INSTALLED_PRODUCT = YES;
+				STRIP_STYLE = "non-global";
+				STRIP_SWIFT_SYMBOLS = YES;
 			};
 			name = Release;
 		};

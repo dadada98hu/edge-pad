@@ -41,7 +41,11 @@ let package = Package(
         .testTarget(
             name: "EdgePadCoreTests",
             dependencies: ["EdgePadCore"],
-            path: "Tests/EdgePadCoreTests"
+            path: "Tests/EdgePadCoreTests",
+            swiftSettings: [
+                .enableUpcomingFeature("ExistentialAny"),
+                .enableUpcomingFeature("MemberImportVisibility")
+            ]
         )
     ]
 )

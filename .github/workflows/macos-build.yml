@@ -2,10 +2,17 @@ name: macOS App Build
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'Sources/**'
+      - 'Packages/**'
+      - 'Tests/**'
+      - 'project.yml'
+      - 'scripts/**'
 
 jobs:
   build-macos:
-    name: Build EdgePad-macOS (Release)
+    name: Build & Test EdgePad-macOS (Ad-Hoc Release)
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -20,6 +27,19 @@ jobs:
         working-directory: Packages/EdgePadCore
         run: swift test
 
+      - name: Run EdgePadMacTests (Debug)
+        run: |
+          xcodebuild \
+            -project EdgePad.xcodeproj \
+            -scheme EdgePad-macOS \
+            -configuration Debug \
+            -destination "platform=macOS" \
+            ENABLE_DEBUG_DYLIB=NO \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= \
+            test
+
       - name: Build EdgePad-macOS (Release, ad-hoc signed)
         run: |
           xcodebuild \
@@ -27,8 +47,19 @@ jobs:
             -scheme EdgePad-macOS \
             -configuration Release \
             -destination "platform=macOS" \
+            -derivedDataPath .build/DerivedDataCI \
             ENABLE_DEBUG_DYLIB=NO \
             CODE_SIGN_STYLE=Manual \
             CODE_SIGN_IDENTITY=- \
             DEVELOPMENT_TEAM= \
             build
+
+      - name: Verify linkage, Hardened Runtime, privacy manifest & code signature
+        run: |
+          BUILT_APP=".build/DerivedDataCI/Build/Products/Release/EdgePad.app"
+          if otool -L "${BUILT_APP}/Contents/MacOS/EdgePad" | grep -q "debug\.dylib"; then
+            echo "ERROR: Unexpected debug.dylib linkage!"
+            exit 1
+          fi
+          codesign --verify --deep --strict "$BUILT_APP"
+          plutil -lint "${BUILT_APP}/Contents/Resources/PrivacyInfo.xcprivacy"

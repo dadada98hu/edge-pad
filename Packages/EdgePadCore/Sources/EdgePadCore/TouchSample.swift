@@ -97,13 +97,15 @@ public struct TrackpadSurfaceDescriptor: Equatable, Hashable, Identifiable, Send
         return Double(widthHundredthsMM) / Double(heightHundredthsMM)
     }
 
-    /// Rejects non-trackpad sensors such as MacBook Pro Touch Bar (e.g. 23212 x 810 in 0.01mm units, aspect ~28.6:1).
+    /// Rejects non-trackpad sensors such as MacBook Pro Touch Bar (e.g. 23212 x 810, ratio ~28.6:1)
+    /// and Magic Mouse touch surfaces (e.g. 5152 x 9056, portrait ratio ~0.57:1).
+    /// All built-in MacBook trackpads and external Magic Trackpads are landscape (width >= height).
     public static func isValidTrackpadSurface(widthHundredthsMM: Int32, heightHundredthsMM: Int32) -> Bool {
-        guard widthHundredthsMM >= 5000, heightHundredthsMM >= 4000 else {
+        guard widthHundredthsMM >= 7500, heightHundredthsMM >= 4500 else {
             return false
         }
         let ratio = Double(widthHundredthsMM) / Double(heightHundredthsMM)
-        return ratio >= 0.5 && ratio <= 4.0
+        return ratio >= 1.0 && ratio <= 3.0
     }
 
     public var isValidTrackpad: Bool {

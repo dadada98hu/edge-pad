@@ -1,5 +1,44 @@
 # Changelog
 
+## 1.2.0 (Build 6) - 2026-12-16
+Comprehensive upgrade following a multi-track audit against official Apple Developer Documentation (macOS HIG, Accessibility, Swift 6 / SwiftUI 27, CoreAudio / IOKit / CoreGraphics / AppIntents, Security & Privacy TN3181/TN3183, and Apple Style Guide).
+
+### Hardware, Concurrency & Safety Fixes
+- **EventTap Least-Privilege & Security (`CursorFreezeEventTap`)**:
+  - Eliminated double-lock TOCTOU race via unified single-lock `evaluateEvent(...)`.
+  - Dynamically switches between a pointer-only event mask during normal use (zero keyboard interception) and a full mask (including `otherMouseDragged` & media keys) only during Clean Mode.
+  - Added `IsSecureEventInputEnabled()` pre-flight guard before starting Clean Mode, international layout-independent `⌘⌥Q` detection via `keyboardGetUnicodeString`, `2.0s` Esc triple-press progress feedback (`1/3`, `2/3`), synthetic-event magic tagging, `CGEvent.tapIsEnabled` health checks, respectful handling of `.tapDisabledByUserInput`, and nonisolated RAII `EventTapRegistrationBox` cleanup (eliminating potential deinit use-after-free).
+- **Multi-Trackpad & Hotplug Reliability (`MultitouchTrackpadMonitor`)**:
+  - Added `250ms` stale-device freeze expiry so disconnecting an external Bluetooth Magic Trackpad mid-slide can never leave the pointer frozen.
+  - Replaced manual-only refresh with native IOKit `IONotificationPortCreate` + `IOServiceAddMatchingNotification("AppleMultitouchDevice")` hotplug detection (zero extra Input Monitoring TCC prompt), plus display-wake and fast-user-switch handling.
+  - Tightened `isValidTrackpadSurface` aspect ratio (`1.0...3.0`) and physical thresholds (`>= 7500 × 4500`) to reject Magic Mouse alongside Touch Bar.
+  - Split lossless `.unbounded` gesture output stream from `.bufferingNewest(1)` visualizer telemetry so closing/backgrounding the window produces zero main-thread visualizer wakeups.
+- **Audio, Brightness & Power (`SystemAudioController`, `SystemBrightnessController`, `SystemUtilitiesController`)**:
+  - Verified both `AudioObjectHasProperty` and `AudioObjectIsPropertySettable` with `preferredStereoChannels`, cached output device metadata with live `AudioObjectAddPropertyListenerBlock` updates (cutting 120Hz IPC calls by ~78%), fixed muted upward-slide unmute, and capped HID step dispatch to `<= 4/frame`.
+  - Gated Tier 2 `CoreBrightness` on active awake built-in displays (`CGGetActiveDisplayList` + `CGDisplayIsAsleep`) so clamshell external monitors are never hijacked; process-wide `DisplayServices` symbol loader with `UInt8` ABI match.
+  - Upgraded `KeepAwakeController` to `IOPMAssertionCreateWithDescription` with kernel-level timeout, RAII `PowerAssertionBox` cleanup, `Bool` failure feedback, and `activeDuration` tracking.
+  - Added Clean Mode absolute `Date` deadline, display/system sleep & session-resign auto-unlock, and `SMAppService` approval shortcut button.
+- **Synthetic Events & State Machine (`MediaKeyDispatcher`, `EdgePadCore`)**:
+  - Tagged synthetic events with `eventSourceUserData`, verified `CGPreflightPostEventAccess()`, fixed `mouseEventClickState = 1`, added finite clamping & scroll phases (`began`/`changed`/`ended`), sanitized IEEE-754 `NaN`/`Inf` configuration scalars, terminated active edge slides immediately if disabled mid-slide, and added Linux `swift test` compatibility shim for `LocalizedStringResource`.
+
+### macOS HIG, Liquid Glass, Accessibility & Shortcuts
+- **Native macOS Window & Menu Bar Craft**:
+  - Adopted `.defaultLaunchBehavior(.suppressed)`, `.defaultWindowPlacement` / `.windowIdealPlacement`, dynamic `.navigationTitle`, non-truncating segmented picker, `@AppStorage` tab restoration, `NSApp.mainMenu` Settings fallback for silent login launches, View (`⌘1`/`⌘2`/`⇧⌘D`) & Controls menu commands, and full `⌘Z` Undo/Redo for destructive settings changes with `.confirmationDialog` on Reset to Defaults.
+  - Added native macOS 15 **Shortcuts (`AppIntents`)**: `Toggle EdgePad Gestures`, `Toggle Keep Awake`, and `Start Clean Mode Lock`.
+- **HUD & Clean Mode Overlay (`FloatingHUDPanelController`, `PillHUDView`)**:
+  - Fixed Clean Mode overlay `hidesOnDeactivate = false`, `isMovable = false`, `.ignoresCycle`, dynamic height clamping, `ViewThatFits` shortcut badges, Esc progress indicator, notch-safe `screen.safeAreaInsets.top` positioning, and removed `HUDPayload.id: UUID` to restore `@Observable` view diffing.
+  - Added unified `AdaptiveGlassSurfaceModifier` supporting macOS 26+ Liquid Glass, macOS 15 frosted material, and opaque high-contrast surfaces when Reduce Transparency or Increase Contrast is enabled; respected `accessibilityReduceMotion` across both SwiftUI and AppKit animations.
+  - Deleted low-contrast custom `AccentColor.colorset` so system `Color.accentColor` adapts natively across Light, Dark, and High Contrast appearances.
+- **VoiceOver, Keyboard & Diagnostics (`TrackpadVisualizerView`, `GestureConfigView`, `UtilitiesAndExclusionsView`, `DiagnosticsView`)**:
+  - Made every visualizer edge and corner keyboard-focusable and VoiceOver-previewable, added shape-differentiated palm badges, isolated visualizer observation to eliminate 120Hz Form recomputation, added `NSAccessibility` Clean Mode announcements, added `.textSelection(.enabled)` and `Copy Diagnostics` (`⇧⌘C`) with async `OSLogStore` export, and added inline Accessibility and 3-finger tap system conflict tips.
+
+### Localization, Build & Supply Chain Hardening
+- **8-Language Native `.xcstrings` Polish (245 total keys × 8 languages)**:
+  - Replaced string concatenation (`EnginePhase`) and `(s)` pseudo-plurals with whole-phrase interpolations and native CLDR `variations.plural` rules across all 8 languages; removed 13 duplicated Core keys and added translator comments.
+  - Fixed Apple Style Guide & locale terminology across `en`, `zh-Hans` (`设置…`, `轻点一下`/`轻点两下`, `退出触边`), `zh-Hant` (`觸控式軌跡板`, `指標`, `結束觸邊`), `de` (dative prepositions), `fr` (`Échap`, `Toucher`, `à l’ouverture de session`), and `es` (`Evitar reposo`).
+- **Build, Plist & CI Hygiene**:
+  - Updated `Info-macOS.plist` (`NSSupportsAutomaticTermination = false`, `NSSupportsSuddenTermination = false`, 8-locale `CFBundleLocalizations`, removed unused `AppTeamIdentifierPrefix`), enabled `CLANG_ENABLE_STACK_ZERO_INIT` and `GCC_WARN_SHADOW`, stripped Release symbols while preserving dSYM, fixed `.sha256` output to relative filename (zero local path leaks), and expanded CI with TN3181/TN3183 plist validation, plural/placeholder `.xcstrings` checks, and macOS linkage/signature verification.
+
 ## 1.1.0 (Build 5) - 2026-12-15
 - **Full 8-Language Native Localization (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `de`, `fr`, `es`)**:
   - Migrated `EdgePadCore` and the macOS app to English-source Apple String Catalogs (`.xcstrings`) covering all 207 strings × 8 languages (1,656 verified entries) with zero hardcoded UI text.

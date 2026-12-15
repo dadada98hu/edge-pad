@@ -2,29 +2,30 @@ import Foundation
 import Testing
 @testable import EdgePadCore
 
-@Suite("EdgePadCore 手势引擎与几何过滤器测试")
+@Suite("EdgePadCore Gesture Engine & Surface Geometry Tests")
 struct EdgePadCoreTests {
-    @Test("MTTouchState 0 起始映射：仅 MakeTouch(3) 与 Touching(4) 为有效接触，悬停(2)与离手(5)必须过滤")
-    func touchPhaseZeroBasedMapping() {
-        #expect(TouchPhase(rawMTState: 0) == .notTracking)
-        #expect(TouchPhase(rawMTState: 1) == .startInRange)
-        #expect(TouchPhase(rawMTState: 2) == .hoverInRange)
-        #expect(TouchPhase(rawMTState: 3) == .makeTouch)
-        #expect(TouchPhase(rawMTState: 4) == .touching)
-        #expect(TouchPhase(rawMTState: 5) == .breakTouch)
-        #expect(TouchPhase(rawMTState: 6) == .lingerInRange)
-        #expect(TouchPhase(rawMTState: 7) == .outOfRange)
+    @Test(
+        "MTTouchState 0-based mapping: only MakeTouch(3) and Touching(4) count as active contact",
+        arguments: [
+            (Int32(0), TouchPhase.notTracking, false),
+            (Int32(1), TouchPhase.startInRange, false),
+            (Int32(2), TouchPhase.hoverInRange, false),
+            (Int32(3), TouchPhase.makeTouch, true),
+            (Int32(4), TouchPhase.touching, true),
+            (Int32(5), TouchPhase.breakTouch, false),
+            (Int32(6), TouchPhase.lingerInRange, false),
+            (Int32(7), TouchPhase.outOfRange, false),
+            (Int32(99), TouchPhase.unknown, false),
+        ]
+    )
+    func touchPhaseZeroBasedMapping(rawState: Int32, expectedPhase: TouchPhase, expectedActive: Bool) {
+        let phase = TouchPhase(rawMTState: rawState)
+        #expect(phase == expectedPhase)
+        #expect(phase.isContactActive == expectedActive)
+    }
 
-        #expect(!TouchPhase.notTracking.isContactActive)
-        #expect(!TouchPhase.startInRange.isContactActive)
-        #expect(!TouchPhase.hoverInRange.isContactActive)
-        #expect(TouchPhase.makeTouch.isContactActive)
-        #expect(TouchPhase.touching.isContactActive)
-        #expect(!TouchPhase.breakTouch.isContactActive)
-        #expect(!TouchPhase.lingerInRange.isContactActive)
-        #expect(!TouchPhase.outOfRange.isContactActive)
-
-        // Hover over edge must NOT arm or freeze cursor.
+    @Test("Hover over edge never arms or freezes cursor")
+    func hoverNeverArms() {
         var engine = TrackpadGestureEngine()
         let hoverEval = engine.processFrame(
             touches: [TouchSample(id: 1, x: 0.96, y: 0.50, size: 1.0, phase: .hoverInRange, timestamp: 0.1)],
@@ -35,20 +36,29 @@ struct EdgePadCoreTests {
         #expect(hoverEval.shouldFreezeCursor == false)
     }
 
-    @Test("真实触控板过滤器拒绝 Touch Bar 并接受内置与外接妙控板")
-    func trackpadSurfaceFilter() {
-        // Real MacBook Pro Touch Bar dimensions observed on hardware (23212 x 810 in 0.01mm units)
-        #expect(!TrackpadSurfaceDescriptor.isValidTrackpadSurface(widthHundredthsMM: 23212, heightHundredthsMM: 810))
-        // Real built-in MacBook Pro trackpad dimensions observed on hardware (12740 x 7759)
-        #expect(TrackpadSurfaceDescriptor.isValidTrackpadSurface(widthHundredthsMM: 12740, heightHundredthsMM: 7759))
-        // External Magic Trackpad typical dimensions
-        #expect(TrackpadSurfaceDescriptor.isValidTrackpadSurface(widthHundredthsMM: 16000, heightHundredthsMM: 11490))
-        // Degenerate zero/tiny sensor
-        #expect(!TrackpadSurfaceDescriptor.isValidTrackpadSurface(widthHundredthsMM: 0, heightHundredthsMM: 0))
+    @Test(
+        "Trackpad surface filter accepts built-in/external trackpads and rejects Touch Bar & Magic Mouse",
+        arguments: [
+            // MacBook Pro Touch Bar (ratio ~28.6:1) -> reject
+            (Int32(23212), Int32(810), false),
+            // Magic Mouse portrait touch surface (~51.5 x 90.6 mm, ratio ~0.57:1) -> reject
+            (Int32(5152), Int32(9056), false),
+            // Built-in MacBook Pro trackpad (127.4 x 77.6 mm) -> accept
+            (Int32(12740), Int32(7759), true),
+            // Compact MacBook Air trackpad (~115 x 70 mm) -> accept
+            (Int32(11500), Int32(7000), true),
+            // External Magic Trackpad (160 x 114.9 mm) -> accept
+            (Int32(16000), Int32(11490), true),
+            // Degenerate zero sensor -> reject
+            (Int32(0), Int32(0), false),
+        ]
+    )
+    func trackpadSurfaceFilter(width: Int32, height: Int32, expectedValid: Bool) {
+        #expect(TrackpadSurfaceDescriptor.isValidTrackpadSurface(widthHundredthsMM: width, heightHundredthsMM: height) == expectedValid)
     }
 
-    @Test("右边缘起手向上滑动触发音量递增且冻结光标，BreakTouch(5) 立即结束并解冻")
-    func rightEdgeVerticalSlideAdjustsVolume() {
+    @Test("Right edge vertical slide adjusts volume, freezes cursor, and ends on BreakTouch")
+    func rightEdgeVerticalSlideAdjustsVolume() throws {
         var engine = TrackpadGestureEngine()
         let config = EdgePadConfiguration.default
 
@@ -69,8 +79,8 @@ struct EdgePadCoreTests {
         )
         #expect(f2.phase == .edgeActive(side: .right, touchID: 1, action: .volume))
         #expect(f2.shouldFreezeCursor == true)
-        #expect(f2.outputs.count == 1)
-        if case .edgeSlideDelta(let side, let action, let delta) = f2.outputs[0] {
+        let firstOutput = try #require(f2.outputs.first)
+        if case .edgeSlideDelta(let side, let action, let delta) = firstOutput {
             #expect(side == .right)
             #expect(action == .volume)
             #expect(abs(delta - (0.05 * config.rightEdge.sensitivity)) < 0.0001)
@@ -89,58 +99,90 @@ struct EdgePadCoreTests {
         #expect(f3.outputs == [.edgeSlideEnded(side: .right, action: .volume)])
     }
 
-    @Test("左边缘向下滑动：默认关闭反转输出负亮度增量，开启反转输出正亮度增量")
-    func leftEdgeBrightnessAndInversion() {
-        // 1) inverted == false -> downward slide yields negative delta
-        var engineNormal = TrackpadGestureEngine()
-        var normalConfig = EdgePadConfiguration.default
-        normalConfig.leftEdge = EdgeBinding(action: .brightness, inverted: false, sensitivity: 1.0)
+    @Test(
+        "Left edge downward slide respects direction inversion",
+        arguments: [
+            (false, -0.08),
+            (true, 0.08),
+        ]
+    )
+    func leftEdgeBrightnessAndInversion(inverted: Bool, expectedDelta: Double) throws {
+        var engine = TrackpadGestureEngine()
+        var config = EdgePadConfiguration.default
+        config.leftEdge = EdgeBinding(action: .brightness, inverted: inverted, sensitivity: 1.0)
 
-        _ = engineNormal.processFrame(
+        _ = engine.processFrame(
             touches: [TouchSample(id: 2, x: 0.04, y: 0.70, size: 1.0, phase: .makeTouch, timestamp: 2.00)],
             timestamp: 2.00,
-            configuration: normalConfig
+            configuration: config
         )
-        let normalSlide = engineNormal.processFrame(
+        let slide = engine.processFrame(
             touches: [TouchSample(id: 2, x: 0.042, y: 0.62, size: 1.0, phase: .touching, timestamp: 2.04)],
             timestamp: 2.04,
-            configuration: normalConfig
+            configuration: config
         )
-        #expect(normalSlide.phase == .edgeActive(side: .left, touchID: 2, action: .brightness))
-        if case .edgeSlideDelta(let side, let action, let delta) = normalSlide.outputs.first {
+        #expect(slide.phase == .edgeActive(side: .left, touchID: 2, action: .brightness))
+        let out = try #require(slide.outputs.first)
+        if case .edgeSlideDelta(let side, let action, let delta) = out {
             #expect(side == .left)
             #expect(action == .brightness)
-            #expect(abs(delta - (-0.08)) < 0.0001)
+            #expect(abs(delta - expectedDelta) < 0.0001)
         } else {
-            Issue.record("Expected non-inverted negative brightness delta")
-        }
-
-        // 2) inverted == true -> downward slide yields positive delta
-        var engineInverted = TrackpadGestureEngine()
-        var invertedConfig = EdgePadConfiguration.default
-        invertedConfig.leftEdge = EdgeBinding(action: .brightness, inverted: true, sensitivity: 1.0)
-
-        _ = engineInverted.processFrame(
-            touches: [TouchSample(id: 3, x: 0.04, y: 0.70, size: 1.0, phase: .makeTouch, timestamp: 2.20)],
-            timestamp: 2.20,
-            configuration: invertedConfig
-        )
-        let invertedSlide = engineInverted.processFrame(
-            touches: [TouchSample(id: 3, x: 0.045, y: 0.62, size: 1.0, phase: .touching, timestamp: 2.24)],
-            timestamp: 2.24,
-            configuration: invertedConfig
-        )
-        #expect(invertedSlide.phase == .edgeActive(side: .left, touchID: 3, action: .brightness))
-        if case .edgeSlideDelta(let side, let action, let delta) = invertedSlide.outputs.first {
-            #expect(side == .left)
-            #expect(action == .brightness)
-            #expect(abs(delta - 0.08) < 0.0001)
-        } else {
-            Issue.record("Expected inverted positive brightness delta")
+            Issue.record("Expected edgeSlideDelta output")
         }
     }
 
-    @Test("从触控板中部滑入右边缘绝不误触且不冻结光标")
+    @Test("Swiping inward past active hysteresis or disabling action mid-slide ends cleanly")
+    func activeEdgeSlideDisengagesOnHysteresisOrConfigChange() {
+        var engine = TrackpadGestureEngine()
+        var config = EdgePadConfiguration.default
+
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 7, x: 0.96, y: 0.40, size: 1.0, phase: .makeTouch, timestamp: 7.00)],
+            timestamp: 7.00,
+            configuration: config
+        )
+        let active = engine.processFrame(
+            touches: [TouchSample(id: 7, x: 0.96, y: 0.48, size: 1.0, phase: .touching, timestamp: 7.04)],
+            timestamp: 7.04,
+            configuration: config
+        )
+        #expect(active.phase == .edgeActive(side: .right, touchID: 7, action: .volume))
+
+        // Swiping far inward past edgeZoneWidth + edgeActiveHysteresisMargin disarms and emits edgeSlideEnded
+        let exited = engine.processFrame(
+            touches: [TouchSample(id: 7, x: 0.50, y: 0.52, size: 1.0, phase: .touching, timestamp: 7.08)],
+            timestamp: 7.08,
+            configuration: config
+        )
+        #expect(exited.phase == .disarmed)
+        #expect(exited.shouldFreezeCursor == false)
+        #expect(exited.outputs == [.edgeSlideEnded(side: .right, action: .volume)])
+
+        // Start a fresh slide, then disable the binding mid-slide
+        _ = engine.processFrame(touches: [], timestamp: 7.20, configuration: config)
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 8, x: 0.96, y: 0.40, size: 1.0, phase: .makeTouch, timestamp: 7.30)],
+            timestamp: 7.30,
+            configuration: config
+        )
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 8, x: 0.96, y: 0.48, size: 1.0, phase: .touching, timestamp: 7.34)],
+            timestamp: 7.34,
+            configuration: config
+        )
+        config.rightEdge.action = .disabled
+        let aborted = engine.processFrame(
+            touches: [TouchSample(id: 8, x: 0.96, y: 0.55, size: 1.0, phase: .touching, timestamp: 7.38)],
+            timestamp: 7.38,
+            configuration: config
+        )
+        #expect(aborted.phase == .disarmed)
+        #expect(aborted.shouldFreezeCursor == false)
+        #expect(aborted.outputs == [.edgeSlideEnded(side: .right, action: .volume)])
+    }
+
+    @Test("Sliding from center toward edge never triggers or freezes cursor")
     func centerToEdgeNeverTriggersEdgeSlide() {
         var engine = TrackpadGestureEngine()
         let config = EdgePadConfiguration.default
@@ -169,7 +211,7 @@ struct EdgePadCoreTests {
         #expect(f3.shouldFreezeCursor == false)
     }
 
-    @Test("边缘起手后横向往中部滑动立刻放行给正常鼠标")
+    @Test("Horizontal swipe inward from edge immediately disarms to normal pointer movement")
     func edgeStartHorizontalSwipeDisarmsImmediately() {
         var engine = TrackpadGestureEngine()
         let config = EdgePadConfiguration.default
@@ -189,7 +231,7 @@ struct EdgePadCoreTests {
         #expect(inward.outputs.isEmpty)
     }
 
-    @Test("边缘起手静置超过超时自动解冻光标防止卡死")
+    @Test("Resting finger on edge auto-disarms after timeout")
     func restingFingerOnEdgeAutoDisarms() {
         var engine = TrackpadGestureEngine()
         let config = EdgePadConfiguration.default
@@ -210,7 +252,7 @@ struct EdgePadCoreTests {
         #expect(f2.shouldFreezeCursor == false)
     }
 
-    @Test("手掌误触（超大接触面积）被直接过滤")
+    @Test("Palm rejection ignores oversized contacts")
     func palmRejectionIgnoresLargeContact() {
         var engine = TrackpadGestureEngine()
         let config = EdgePadConfiguration.default
@@ -225,12 +267,12 @@ struct EdgePadCoreTests {
         #expect(f1.filteredTouches.isEmpty)
     }
 
-    @Test("左上角双击触发播放/暂停，单次点按不会误触发；同角落竖滑平滑切入左边缘调亮度")
-    func topLeftCornerDoubleTapAndEdgeSlideCoexistence() {
+    @Test("Corner single-tap, double-tap, timeout expiry, cross-corner rejection, and edge coexistence")
+    func cornerTapsAndEdgeCoexistence() {
         var engine = TrackpadGestureEngine()
-        let config = EdgePadConfiguration.default
+        var config = EdgePadConfiguration.default
 
-        // Tap 1 in top-left corner
+        // Double tap top-left -> Play/Pause
         _ = engine.processFrame(
             touches: [TouchSample(id: 10, x: 0.05, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 10.00)],
             timestamp: 10.00,
@@ -239,7 +281,6 @@ struct EdgePadCoreTests {
         let lift1 = engine.processFrame(touches: [], timestamp: 10.08, configuration: config)
         #expect(lift1.outputs.isEmpty)
 
-        // Tap 2 within doubleTapWindow -> triggers Play/Pause
         _ = engine.processFrame(
             touches: [TouchSample(id: 11, x: 0.06, y: 0.91, size: 1.0, phase: .makeTouch, timestamp: 10.22)],
             timestamp: 10.22,
@@ -248,22 +289,47 @@ struct EdgePadCoreTests {
         let lift2 = engine.processFrame(touches: [], timestamp: 10.28, configuration: config)
         #expect(lift2.outputs == [.cornerTriggered(corner: .upperLeading, action: .playPause)])
 
-        // Now land in top-left corner and slide DOWN -> cleanly becomes Left Edge Brightness!
+        // Tap 1 top-left, then tap 2 top-right -> must NOT fire either double-tap
         _ = engine.processFrame(
-            touches: [TouchSample(id: 12, x: 0.05, y: 0.90, size: 1.0, phase: .makeTouch, timestamp: 11.00)],
-            timestamp: 11.00,
+            touches: [TouchSample(id: 13, x: 0.05, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 12.00)],
+            timestamp: 12.00,
+            configuration: config
+        )
+        _ = engine.processFrame(touches: [], timestamp: 12.05, configuration: config)
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 14, x: 0.95, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 12.15)],
+            timestamp: 12.15,
+            configuration: config
+        )
+        let crossLift = engine.processFrame(touches: [], timestamp: 12.20, configuration: config)
+        #expect(crossLift.outputs.isEmpty)
+
+        // Single-tap mode triggers immediately on lift
+        config.bottomLeftCorner = CornerBinding(trigger: .singleTap, action: .previousTrack)
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 15, x: 0.05, y: 0.05, size: 1.0, phase: .makeTouch, timestamp: 13.00)],
+            timestamp: 13.00,
+            configuration: config
+        )
+        let singleLift = engine.processFrame(touches: [], timestamp: 13.08, configuration: config)
+        #expect(singleLift.outputs == [.cornerTriggered(corner: .lowerLeading, action: .previousTrack)])
+
+        // Slide down from top-left -> cleanly transitions to Left Edge Brightness
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 12, x: 0.05, y: 0.90, size: 1.0, phase: .makeTouch, timestamp: 14.00)],
+            timestamp: 14.00,
             configuration: config
         )
         let slideDown = engine.processFrame(
-            touches: [TouchSample(id: 12, x: 0.052, y: 0.80, size: 1.0, phase: .touching, timestamp: 11.06)],
-            timestamp: 11.06,
+            touches: [TouchSample(id: 12, x: 0.052, y: 0.80, size: 1.0, phase: .touching, timestamp: 14.06)],
+            timestamp: 14.06,
             configuration: config
         )
         #expect(slideDown.phase == .edgeActive(side: .left, touchID: 12, action: .brightness))
         #expect(slideDown.outputs.count == 1)
     }
 
-    @Test("滑动中第二根手指落地立刻终止边缘控制并交还光标")
+    @Test("Second finger aborts active edge slide immediately")
     func secondFingerAbortsActiveEdgeSlide() {
         var engine = TrackpadGestureEngine()
         let config = EdgePadConfiguration.default
@@ -293,7 +359,7 @@ struct EdgePadCoreTests {
         #expect(twoFinger.outputs == [.edgeSlideEnded(side: .right, action: .volume)])
     }
 
-    @Test("开启三指中键时三指快速点按（含交错落指）触发中键，移动过大不触发")
+    @Test("Three-finger tap dispatches middle click and ignores three-finger drag")
     func threeFingerMiddleClick() {
         var engine = TrackpadGestureEngine()
         var config = EdgePadConfiguration.default
@@ -368,24 +434,44 @@ struct EdgePadCoreTests {
         #expect(staggeredUp.outputs == [.threeFingerMiddleClick])
     }
 
-    @Test("配置边界裁剪与 UserDefaults 持久化往返一致")
-    func configurationClampingAndPersistence() {
+    @Test("Configuration clamping sanitizes NaN/Inf scalars and round-trips UserDefaults")
+    func configurationClampingAndPersistence() throws {
         let suiteName = "io.github.dadada98hu.edgepad.tests.\(UUID().uuidString)"
-        guard let defaults = UserDefaults(suiteName: suiteName) else {
-            Issue.record("Failed to create isolated UserDefaults suite")
-            return
-        }
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
         defer { defaults.removePersistentDomain(forName: suiteName) }
 
         var raw = EdgePadConfiguration.default
-        raw.edgeZoneWidth = 0.99
-        raw.leftEdge.sensitivity = 99.0
+        raw.edgeZoneWidth = .nan
+        raw.cornerWidth = .infinity
+        raw.leftEdge.sensitivity = .nan
+        raw.rightEdge.sensitivity = 99.0
         raw.excludedBundleIDs = ["  com.apple.Safari ", "", "com.apple.Safari", "org.blenderfoundation.blender"]
+
+        let clampedScalars = raw.clampedScalarsOnly()
+        #expect(clampedScalars.edgeZoneWidth == 0.11)
+        #expect(clampedScalars.cornerWidth == 0.16)
+        #expect(clampedScalars.leftEdge.sensitivity == 1.25)
+        #expect(clampedScalars.rightEdge.sensitivity == 3.0)
 
         EdgePadConfigStorage.save(raw, to: defaults)
         let loaded = EdgePadConfigStorage.load(from: defaults)
-        #expect(loaded.edgeZoneWidth == 0.20)
-        #expect(loaded.leftEdge.sensitivity == 3.0)
+        #expect(loaded.edgeZoneWidth == 0.11)
+        #expect(loaded.rightEdge.sensitivity == 3.0)
         #expect(loaded.excludedBundleIDs == ["com.apple.Safari", "org.blenderfoundation.blender"])
+    }
+
+    @Test("EnginePhase localizedLabel formats non-empty descriptions across all cases")
+    func enginePhaseLabels() {
+        let phases: [EnginePhase] = [
+            .idle,
+            .edgeArmed(side: .left, touchID: 1),
+            .edgeActive(side: .right, touchID: 1, action: .volume),
+            .cornerCandidate(corner: .upperLeading, touchID: 1),
+            .threeFingerCandidate,
+            .disarmed,
+        ]
+        for phase in phases {
+            #expect(!phase.localizedLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
     }
 }

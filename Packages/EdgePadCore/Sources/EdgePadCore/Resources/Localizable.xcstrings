@@ -1,6 +1,165 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%@ · %@": {
+      "comment": "Active gesture status: %1$@ is the trackpad edge name, %2$@ is the active action name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · Edge Armed": {
+      "comment": "Gesture status when a finger touches an edge band before sliding; %@ is the edge name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Edge Armed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 起手识别中"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 起手辨識中"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · エッジ待機"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 가장자리 준비"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Rand bereit"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Bord armé"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Borde preparado"
+          }
+        }
+      }
+    },
+    "%@ · Tap Detection": {
+      "comment": "Gesture status while recognizing a corner tap; %@ is the corner name.",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Tap Detection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 轻点识别"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 輕點偵測"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · タップ検出"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · 탭 감지"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Tipp-Erkennung"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Détection du toucher"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · Detección de toque"
+          }
+        }
+      }
+    },
     "3-Finger Tap": {
       "localizations": {
         "en": {
@@ -12,13 +171,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "三指点按"
+            "value": "三指轻点"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "三指點按"
+            "value": "三指輕點"
           }
         },
         "ja": {
@@ -42,7 +201,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap à 3 doigts"
+            "value": "Toucher à 3 doigts"
           }
         },
         "es": {
@@ -272,13 +431,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "双击"
+            "value": "轻点两下"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "雙擊"
+            "value": "輕點兩下"
           }
         },
         "ja": {
@@ -302,65 +461,13 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Double tap"
+            "value": "Double toucher"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
             "value": "Doble toque"
-          }
-        }
-      }
-    },
-    "Edge Armed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edge Armed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "起手识别中"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "起手辨識中"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "エッジ待機"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "가장자리 준비"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rand bereit"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bord armé"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Borde preparado"
           }
         }
       }
@@ -948,13 +1055,13 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "单击"
+            "value": "轻点一下"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "單擊"
+            "value": "輕點一下"
           }
         },
         "ja": {
@@ -978,7 +1085,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tap simple"
+            "value": "Toucher simple"
           }
         },
         "es": {
@@ -1041,58 +1148,6 @@
         }
       }
     },
-    "Tap Detection": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap Detection"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点按检测"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "點按偵測"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "タップ検出"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "탭 감지"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tipperkennung"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Détection de tap"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Detección de toque"
-          }
-        }
-      }
-    },
     "Toggle Keep Awake": {
       "localizations": {
         "en": {
@@ -1140,7 +1195,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alternar Mantener activo"
+            "value": "Alternar Evitar reposo"
           }
         }
       }

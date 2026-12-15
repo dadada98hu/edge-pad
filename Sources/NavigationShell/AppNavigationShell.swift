@@ -17,13 +17,15 @@ enum EdgePadTab: String, CaseIterable, Identifiable {
 
 struct AppNavigationShell: View {
     @Bindable var coordinator: EdgePadCoordinator
-    @State private var selection: EdgePadTab = Self.initialTabFromLaunchArgs()
+    @AppStorage("io.github.dadada98hu.edgepad.selectedTab.v1") private var persistedTabRaw: String = EdgePadTab.gestures.rawValue
+    @State private var selection: EdgePadTab = Self.initialTabFromLaunchArgs() ?? .gestures
     @State private var showDiagnosticsSheet: Bool = ProcessInfo.processInfo.arguments.contains("diagnostics")
+    @State private var didApplyInitialTab = false
 
-    private static func initialTabFromLaunchArgs() -> EdgePadTab {
+    private static func initialTabFromLaunchArgs() -> EdgePadTab? {
         let args = ProcessInfo.processInfo.arguments
         guard let idx = args.firstIndex(of: "--demo-tab"), idx + 1 < args.count else {
-            return .gestures
+            return nil
         }
         switch args[idx + 1] {
         case "utilities", "diagnostics":
@@ -46,7 +48,7 @@ struct AppNavigationShell: View {
                     )
                 }
             }
-            .navigationTitle("EdgePad")
+            .navigationTitle(selection.title)
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker("View", selection: $selection) {
@@ -56,7 +58,9 @@ struct AppNavigationShell: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .frame(width: 210)
+                    .frame(minWidth: 210)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .accessibilityLabel("View")
                 }
             }
         }
@@ -64,8 +68,41 @@ struct AppNavigationShell: View {
         .sheet(isPresented: $showDiagnosticsSheet) {
             DiagnosticsView(coordinator: coordinator)
         }
+        .onAppear {
+            if !didApplyInitialTab {
+                didApplyInitialTab = true
+                if let argTab = Self.initialTabFromLaunchArgs() {
+                    selection = argTab
+                } else if let saved = EdgePadTab(rawValue: persistedTabRaw) {
+                    selection = saved
+                }
+            }
+            consumePendingNavigationRequests()
+        }
+        .onChange(of: selection) { _, newValue in
+            if Self.initialTabFromLaunchArgs() == nil {
+                persistedTabRaw = newValue.rawValue
+            }
+        }
+        .onChange(of: coordinator.requestedTab) { _, _ in
+            consumePendingNavigationRequests()
+        }
+        .onChange(of: coordinator.requestedDiagnosticsSheet) { _, _ in
+            consumePendingNavigationRequests()
+        }
         .onDisappear {
             coordinator.markInitialSetupCompleted()
+        }
+    }
+
+    private func consumePendingNavigationRequests() {
+        if let tab = coordinator.requestedTab {
+            selection = tab
+            coordinator.requestedTab = nil
+        }
+        if coordinator.requestedDiagnosticsSheet {
+            showDiagnosticsSheet = true
+            coordinator.requestedDiagnosticsSheet = false
         }
     }
 }

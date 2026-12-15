@@ -22,6 +22,10 @@ for arg in "$@"; do
       echo "Optional env vars: DEVELOPMENT_TEAM, CODE_SIGN_IDENTITY (defaults to ad-hoc '-')"
       exit 0
       ;;
+    *)
+      echo "ERROR: Unknown argument: $arg" >&2
+      exit 2
+      ;;
   esac
 done
 
@@ -47,12 +51,18 @@ fi
 
 SIGN_ARGS=()
 if [[ -n "${DEVELOPMENT_TEAM:-}" ]]; then
-  SIGN_ARGS+=(
-    CODE_SIGN_STYLE=Automatic
-    "DEVELOPMENT_TEAM=${DEVELOPMENT_TEAM}"
-  )
   if [[ -n "${CODE_SIGN_IDENTITY:-}" ]]; then
-    SIGN_ARGS+=("CODE_SIGN_IDENTITY=${CODE_SIGN_IDENTITY}")
+    SIGN_ARGS+=(
+      CODE_SIGN_STYLE=Manual
+      "DEVELOPMENT_TEAM=${DEVELOPMENT_TEAM}"
+      "CODE_SIGN_IDENTITY=${CODE_SIGN_IDENTITY}"
+    )
+  else
+    SIGN_ARGS+=(
+      CODE_SIGN_STYLE=Automatic
+      "DEVELOPMENT_TEAM=${DEVELOPMENT_TEAM}"
+      CODE_SIGN_IDENTITY=
+    )
   fi
 else
   SIGN_ARGS+=(
@@ -79,22 +89,40 @@ if [[ ! -d "$BUILT_APP" ]]; then
   exit 1
 fi
 
-echo "[3/3] Verifying binary linkage (no debug.dylib) & code signature..."
+echo "[3/3] Verifying binary linkage, Hardened Runtime, privacy manifest & code signature..."
 EXEC_BIN="${BUILT_APP}/Contents/MacOS/EdgePad"
 if otool -L "$EXEC_BIN" | grep -q "debug\.dylib"; then
   echo "ERROR: Found unexpected debug.dylib linkage!" >&2
   exit 1
 fi
 codesign --verify --deep --strict "$BUILT_APP"
+if [[ -n "${DEVELOPMENT_TEAM:-}" ]]; then
+  if ! codesign -dv "$BUILT_APP" 2>&1 | grep -q "runtime"; then
+    echo "ERROR: Hardened Runtime flag missing on team-signed app!" >&2
+    exit 1
+  fi
+fi
+SIGNED_ENTITLEMENTS="$(codesign -d --entitlements :- "$BUILT_APP" 2>/dev/null || true)"
+if echo "$SIGNED_ENTITLEMENTS" | grep -A1 -E "allow-jit|disable-library-validation" | grep -q "<true/>"; then
+  echo "ERROR: Forbidden Hardened Runtime exception enabled in signed entitlements!" >&2
+  exit 1
+fi
+PRIVACY_PLIST="${BUILT_APP}/Contents/Resources/PrivacyInfo.xcprivacy"
+if [[ ! -f "$PRIVACY_PLIST" ]]; then
+  echo "ERROR: Missing PrivacyInfo.xcprivacy in built app bundle!" >&2
+  exit 1
+fi
+plutil -lint "$PRIVACY_PLIST" >/dev/null
 echo "Built & verified: ${BUILT_APP}"
 
 if [[ "$PACKAGE_ZIP" -eq 1 ]]; then
   mkdir -p "$DIST_DIR"
   VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${BUILT_APP}/Contents/Info.plist")"
-  ZIP_PATH="${DIST_DIR}/EdgePad-v${VERSION}-macOS.zip"
-  rm -f "$ZIP_PATH"
+  ZIP_NAME="EdgePad-v${VERSION}-macOS.zip"
+  ZIP_PATH="${DIST_DIR}/${ZIP_NAME}"
+  rm -f "$ZIP_PATH" "${ZIP_PATH}.sha256"
   ditto -c -k --sequesterRsrc --keepParent "$BUILT_APP" "$ZIP_PATH"
-  shasum -a 256 "$ZIP_PATH" > "${ZIP_PATH}.sha256"
+  (cd "$DIST_DIR" && shasum -a 256 "$ZIP_NAME" > "${ZIP_NAME}.sha256")
   echo "Packaged release archive: ${ZIP_PATH}"
 fi
 

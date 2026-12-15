@@ -4,13 +4,17 @@ import SwiftUI
 struct DiagnosticsView: View {
     @Bindable var coordinator: EdgePadCoordinator
     @Environment(\.dismiss) private var dismiss
+    @State private var copiedDiagnosticsFeedback = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Trackpad Detection") {
                     LabeledContent("Monitor Status", value: coordinator.monitorStatusMessage)
-                    LabeledContent("Processed Frames", value: "\(coordinator.totalFramesProcessed)")
+                    LabeledContent("Processed Frames") {
+                        Text(coordinator.totalFramesProcessed.formatted(.number))
+                            .monospacedDigit()
+                    }
 
                     if coordinator.detectedTrackpads.isEmpty {
                         Text("No compatible trackpad detected.")
@@ -42,8 +46,11 @@ struct DiagnosticsView: View {
                 Section("Permissions & System Control") {
                     LabeledContent("Accessibility Permission") {
                         HStack(spacing: 8) {
-                            Text(coordinator.isAccessibilityGranted ? String(localized: "Granted") : String(localized: "Not Granted"))
-                                .foregroundStyle(coordinator.isAccessibilityGranted ? .green : .orange)
+                            Label(
+                                coordinator.isAccessibilityGranted ? String(localized: "Granted") : String(localized: "Not Granted"),
+                                systemImage: coordinator.isAccessibilityGranted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill"
+                            )
+                            .foregroundStyle(coordinator.isAccessibilityGranted ? .green : .orange)
                             if !coordinator.isAccessibilityGranted {
                                 Button("Open Settings") {
                                     coordinator.openAccessibilitySettings()
@@ -52,14 +59,21 @@ struct DiagnosticsView: View {
                             }
                         }
                     }
-                    LabeledContent("Cursor-Freeze Event Tap", value: coordinator.isEventTapActive ? String(localized: "Active") : String(localized: "Inactive"))
-                    LabeledContent(
-                        "Audio Output",
-                        value: coordinator.audioStatus.isMuted
-                            ? String(localized: "\(coordinator.audioStatus.deviceName) (\(Int((coordinator.audioStatus.volume * 100).rounded()))% · Muted)")
-                            : "\(coordinator.audioStatus.deviceName) (\(Int((coordinator.audioStatus.volume * 100).rounded()))%)"
-                    )
-                    LabeledContent("Display Brightness", value: "\(coordinator.brightnessStatus.backendDescription) (\(Int((coordinator.brightnessStatus.brightness * 100).rounded()))%)")
+                    LabeledContent("Pointer-Freeze Event Tap") {
+                        Label(
+                            coordinator.isEventTapActive ? String(localized: "Active") : String(localized: "Inactive"),
+                            systemImage: coordinator.isEventTapActive ? "checkmark.circle.fill" : "minus.circle"
+                        )
+                        .foregroundStyle(coordinator.isEventTapActive ? .green : .secondary)
+                    }
+                    LabeledContent("Audio Output") {
+                        Text(formattedAudioSummary)
+                            .monospacedDigit()
+                    }
+                    LabeledContent("Display Brightness") {
+                        Text(formattedBrightnessSummary)
+                            .monospacedDigit()
+                    }
                 }
 
                 Section {
@@ -72,6 +86,7 @@ struct DiagnosticsView: View {
                                 Image(systemName: entry.symbolName)
                                     .foregroundStyle(.tint)
                                     .frame(width: 20)
+                                    .accessibilityHidden(true)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(entry.title)
                                         .font(.callout.weight(.medium))
@@ -84,6 +99,7 @@ struct DiagnosticsView: View {
                                     .font(.caption2.monospacedDigit())
                                     .foregroundStyle(.tertiary)
                             }
+                            .accessibilityElement(children: .combine)
                         }
                     }
                 } header: {
@@ -101,6 +117,7 @@ struct DiagnosticsView: View {
                 }
             }
             .formStyle(.grouped)
+            .textSelection(.enabled)
             .navigationTitle("Hardware & Diagnostics")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -109,27 +126,62 @@ struct DiagnosticsView: View {
                         Button(role: .close) {
                             dismiss()
                         }
+                        .keyboardShortcut(.cancelAction)
                     } else {
                         Button("Close") {
                             dismiss()
                         }
+                        .keyboardShortcut(.cancelAction)
                     }
                     #else
                     Button("Close") {
                         dismiss()
                     }
+                    .keyboardShortcut(.cancelAction)
                     #endif
                 }
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: .automatic) {
+                    Button {
+                        coordinator.copyDiagnosticsToPasteboard()
+                        copiedDiagnosticsFeedback = true
+                        Task {
+                            try? await Task.sleep(for: .seconds(1.8))
+                            copiedDiagnosticsFeedback = false
+                        }
+                    } label: {
+                        Label(
+                            copiedDiagnosticsFeedback ? String(localized: "Copied") : String(localized: "Copy Diagnostics"),
+                            systemImage: copiedDiagnosticsFeedback ? "checkmark" : "doc.on.doc"
+                        )
+                    }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .help("Copy hardware and recent log summary")
+                }
+                ToolbarItem(placement: .automatic) {
                     Button {
                         coordinator.refreshHardwareAndStatus()
                     } label: {
                         Label("Refresh", systemImage: "arrow.clockwise")
                     }
+                    .keyboardShortcut("r", modifiers: [.command])
+                    .help("Refresh hardware and permission status")
                 }
             }
         }
         .frame(minWidth: 500, idealWidth: 540, minHeight: 460, idealHeight: 540)
+    }
+
+    private var formattedAudioSummary: String {
+        let pct = Double(coordinator.audioStatus.volume).formatted(.percent.precision(.fractionLength(0)))
+        if coordinator.audioStatus.isMuted {
+            return String(localized: "\(coordinator.audioStatus.deviceName) (\(pct) · Muted)")
+        }
+        return String(localized: "\(coordinator.audioStatus.deviceName) (\(pct))")
+    }
+
+    private var formattedBrightnessSummary: String {
+        let pct = Double(coordinator.brightnessStatus.brightness).formatted(.percent.precision(.fractionLength(0)))
+        return String(localized: "\(coordinator.brightnessStatus.backendDescription) (\(pct))")
     }
 }
 

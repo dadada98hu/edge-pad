@@ -1,7 +1,7 @@
 import AppKit
 import EdgePadCore
 import Foundation
-import os
+import OSLog
 
 struct GestureLogEntry: Identifiable, Equatable, Sendable {
     let id: UUID
@@ -37,10 +37,15 @@ final class EdgePadCoordinator {
                 configuration = clamped
                 return
             }
-            EdgePadConfigStorage.save(clamped, to: userDefaults)
             runtimeBridge?.updateConfiguration(clamped)
             recomputeAppExclusionPause()
+            scheduleDebouncedConfigurationSave(clamped)
         }
+    }
+
+    var launchAtLogin: Bool {
+        get { isLoginItemEnabled }
+        set { setLoginItemEnabled(newValue) }
     }
 
     // Live hardware & permission telemetry
@@ -50,10 +55,11 @@ final class EdgePadCoordinator {
     private(set) var isAccessibilityGranted: Bool = false
     private(set) var isEventTapActive: Bool = false
     private(set) var isLoginItemEnabled: Bool = false
+    private(set) var loginItemRequiresApproval: Bool = false
     private(set) var loginItemStatusDescription: String = ""
     private(set) var loginItemStatusWarning: String? = nil
 
-    // Live touch visualizer state
+    // Live touch visualizer state (updated ONLY while visualizer is visible & active)
     private(set) var liveTouches: [TouchSample] = []
     private(set) var currentPhase: EnginePhase = .idle
     private(set) var activeZone: TrackpadZone?
@@ -63,6 +69,7 @@ final class EdgePadCoordinator {
     private(set) var frontmostApp: FrontmostAppInfo?
     private(set) var isPausedByExcludedApp: Bool = false
     private(set) var isKeepAwakeActive: Bool = false
+    private(set) var activeKeepAwakeDuration: KeepAwakeDuration?
     private(set) var keepAwakeExpiryDate: Date?
     private(set) var isCleanModeActive: Bool = false
     private(set) var cleanModeRemainingSeconds: Int = 0
@@ -71,8 +78,16 @@ final class EdgePadCoordinator {
     private(set) var recentEvents: [GestureLogEntry] = []
     private(set) var hasCompletedInitialSetup: Bool = false
 
+    // Cross-window menu routing requests
+    var requestedTab: EdgePadTab?
+    var requestedDiagnosticsSheet = false
+
     private static let setupCompletedDefaultsKey = "io.github.dadada98hu.edgepad.setupCompleted.v1"
-    private var resolvedAppInfoCache: [String: (name: String, iconPath: String?)] = [:]
+    private struct ResolvedAppMetadata {
+        let name: String
+        let icon: NSImage?
+    }
+    private var resolvedAppInfoCache: [String: ResolvedAppMetadata] = [:]
 
     private let userDefaults: UserDefaults
     private let trackpadMonitor = MultitouchTrackpadMonitor()
@@ -82,13 +97,18 @@ final class EdgePadCoordinator {
     private let frontmostWatcher = FrontmostAppWatcher()
     private let hudController = FloatingHUDPanelController()
     private let cleanModeOverlay = CleanModeOverlayController()
+    private let workspaceObservers = NotificationObserverBox(center: NSWorkspace.shared.notificationCenter)
+    private let appObservers = NotificationObserverBox(center: NotificationCenter.default)
     private var eventTap: CursorFreezeEventTap?
     private var runtimeBridge: GestureRuntimeBridge?
 
     private var permissionPollTask: Task<Void, Never>?
     private var cleanModeTimerTask: Task<Void, Never>?
-    private var evaluationStreamTask: Task<Void, Never>?
-    private var evaluationContinuation: AsyncStream<(FrameEvaluation, [TouchSample])>.Continuation?
+    private var configSaveTask: Task<Void, Never>?
+    private var outputStreamTask: Task<Void, Never>?
+    private var outputContinuation: AsyncStream<[GestureOutput]>.Continuation?
+    private var visualizerStreamTask: Task<Void, Never>?
+    private var visualizerContinuation: AsyncStream<VisualizerFrameSnapshot>.Continuation?
     private var lastHapticStepBucket: Int = -1
     private var visualizerObserverCount: Int = 0
     private var didStart = false
@@ -134,13 +154,10 @@ final class EdgePadCoordinator {
     }
 
     func appIcon(forExcludedBundleID bundleID: String) -> NSImage? {
-        guard let path = resolveExcludedAppMetadata(bundleID).iconPath else { return nil }
-        let icon = NSWorkspace.shared.icon(forFile: path)
-        icon.size = NSSize(width: 18, height: 18)
-        return icon
+        resolveExcludedAppMetadata(bundleID).icon
     }
 
-    private func resolveExcludedAppMetadata(_ bundleID: String) -> (name: String, iconPath: String?) {
+    private func resolveExcludedAppMetadata(_ bundleID: String) -> ResolvedAppMetadata {
         if let cached = resolvedAppInfoCache[bundleID] {
             return cached
         }
@@ -173,16 +190,28 @@ final class EdgePadCoordinator {
             }
         }
 
-        let entry = (name: resolvedName ?? bundleID, iconPath: iconPath)
+        let resolvedIcon: NSImage?
+        if let iconPath {
+            let icon = NSWorkspace.shared.icon(forFile: iconPath)
+            icon.size = NSSize(width: 18, height: 18)
+            resolvedIcon = icon
+        } else {
+            resolvedIcon = nil
+        }
+
+        let entry = ResolvedAppMetadata(name: resolvedName ?? bundleID, icon: resolvedIcon)
         resolvedAppInfoCache[bundleID] = entry
         return entry
     }
 
     func setVisualizerVisible(_ visible: Bool) {
         visualizerObserverCount = max(0, visualizerObserverCount + (visible ? 1 : -1))
-        runtimeBridge?.setVisualizerVisible(visualizerObserverCount > 0)
-        if visualizerObserverCount == 0 {
+        let isNowVisible = visualizerObserverCount > 0
+        runtimeBridge?.setVisualizerVisible(isNowVisible)
+        if !isNowVisible {
             liveTouches = []
+            currentPhase = .idle
+            activeZone = nil
         }
     }
 
@@ -190,22 +219,63 @@ final class EdgePadCoordinator {
         guard !didStart else { return }
         didStart = true
 
-        let tap = CursorFreezeEventTap { [weak self] in
-            Task { @MainActor in
-                self?.stopCleanMode(showHUD: true)
+        let tap = CursorFreezeEventTap(
+            onCleanModeUnlockRequested: { [weak self] in
+                Task { @MainActor in
+                    self?.stopCleanMode(showHUD: true)
+                }
+            },
+            onCleanModeEscProgress: { [weak self] count in
+                Task { @MainActor in
+                    guard let self, self.isCleanModeActive else { return }
+                    self.cleanModeOverlay.updateEscProgress(count)
+                    self.performActionHaptic()
+                }
+            },
+            onTapDisabledByUserInput: { [weak self] in
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.isAccessibilityGranted = CursorFreezeEventTap.isAccessibilityGranted
+                    self.isEventTapActive = false
+                    if self.isCleanModeActive {
+                        self.stopCleanMode(showHUD: false)
+                    }
+                    if !self.isAccessibilityGranted {
+                        self.eventTap?.stop()
+                    }
+                }
             }
-        }
+        )
         self.eventTap = tap
         let tapSharedState = tap.sharedState
 
-        let (stream, continuation) = AsyncStream<(FrameEvaluation, [TouchSample])>.makeStream(
-            bufferingPolicy: .bufferingNewest(16)
+        // Stream 1: Lossless unbounded stream for discrete gesture outputs.
+        let (outStream, outContinuation) = AsyncStream<[GestureOutput]>.makeStream(
+            bufferingPolicy: .unbounded
         )
-        evaluationContinuation = continuation
-        evaluationStreamTask = Task { @MainActor [weak self] in
-            for await (evaluation, rawTouches) in stream {
+        outputContinuation = outContinuation
+        outputStreamTask = Task { @MainActor [weak self] in
+            for await outputs in outStream {
                 guard !Task.isCancelled else { break }
-                self?.applyFrameEvaluation(evaluation, rawTouches: rawTouches)
+                for output in outputs {
+                    self?.executeGestureOutput(output)
+                }
+            }
+        }
+
+        // Stream 2: Latest-only telemetry stream emitted ONLY while visualizer is visible.
+        let (visStream, visContinuation) = AsyncStream<VisualizerFrameSnapshot>.makeStream(
+            bufferingPolicy: .bufferingNewest(1)
+        )
+        visualizerContinuation = visContinuation
+        visualizerStreamTask = Task { @MainActor [weak self] in
+            for await snap in visStream {
+                guard !Task.isCancelled else { break }
+                guard let self, self.visualizerObserverCount > 0 else { continue }
+                self.liveTouches = snap.touches
+                self.currentPhase = snap.phase
+                self.activeZone = snap.activeZone
+                self.totalFramesProcessed = snap.totalFramesProcessed
             }
         }
 
@@ -213,9 +283,11 @@ final class EdgePadCoordinator {
             onFreezeChanged: { frozen, timestamp in
                 tapSharedState.setCursorFrozen(frozen, timestamp: timestamp)
             },
-            onEvaluation: { evaluation, rawTouches in
-                // Bounded FIFO AsyncStream guarantees strict frame ordering with zero per-frame Task churn.
-                continuation.yield((evaluation, rawTouches))
+            onOutputs: { outputs in
+                outContinuation.yield(outputs)
+            },
+            onVisualizerFrame: { snapshot in
+                visContinuation.yield(snapshot)
             }
         )
         bridge.updateConfiguration(configuration)
@@ -236,8 +308,19 @@ final class EdgePadCoordinator {
         ignoredSensors = trackpadMonitor.ignoredSensors
         monitorStatusMessage = trackpadMonitor.lastStatusMessage
 
-        keepAwakeController.onStateChanged = { [weak self] active, expiry in
+        audioController.onOutputDeviceChanged = { [weak self] in
+            guard let self else { return }
+            self.audioStatus = self.audioController.snapshot()
+        }
+
+        brightnessController.onDisplaysChanged = { [weak self] in
+            guard let self else { return }
+            self.brightnessStatus = self.brightnessController.currentBrightness()
+        }
+
+        keepAwakeController.onStateChanged = { [weak self] active, duration, expiry in
             self?.isKeepAwakeActive = active
+            self?.activeKeepAwakeDuration = duration
             self?.keepAwakeExpiryDate = expiry
         }
 
@@ -247,27 +330,102 @@ final class EdgePadCoordinator {
         }
         frontmostWatcher.start()
 
+        installLifecycleObservers()
         refreshAccessibilityAndArmTap()
         startPermissionWatcherIfNeeded()
         refreshSystemSnapshots()
         appendLog(title: String(localized: "Engine Ready"), detail: monitorStatusMessage, symbolName: "checkmark.circle.fill")
+        AppLogger.general.info("EdgePad coordinator started")
     }
 
     func stop() {
+        flushPendingConfigurationSave()
         permissionPollTask?.cancel()
         permissionPollTask = nil
-        evaluationContinuation?.finish()
-        evaluationContinuation = nil
-        evaluationStreamTask?.cancel()
-        evaluationStreamTask = nil
+        outputContinuation?.finish()
+        outputContinuation = nil
+        outputStreamTask?.cancel()
+        outputStreamTask = nil
+        visualizerContinuation?.finish()
+        visualizerContinuation = nil
+        visualizerStreamTask?.cancel()
+        visualizerStreamTask = nil
+        workspaceObservers.removeAll()
+        appObservers.removeAll()
         stopCleanMode(showHUD: false)
         keepAwakeController.deactivate(notify: false)
         frontmostWatcher.stop()
         trackpadMonitor.stop()
         runtimeBridge?.resetEngine()
         eventTap?.stop()
+        eventTap = nil
         hudController.hide()
         didStart = false
+        AppLogger.general.info("EdgePad coordinator stopped")
+    }
+
+    private func installLifecycleObservers() {
+        workspaceObservers.removeAll()
+        appObservers.removeAll()
+
+        let wsCenter = NSWorkspace.shared.notificationCenter
+        let sleepNames: [Notification.Name] = [
+            NSWorkspace.willSleepNotification,
+            NSWorkspace.screensDidSleepNotification,
+            NSWorkspace.sessionDidResignActiveNotification
+        ]
+        for name in sleepNames {
+            let token = wsCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    if self.isCleanModeActive {
+                        self.stopCleanMode(showHUD: false)
+                    }
+                    self.runtimeBridge?.resetEngine()
+                }
+            }
+            workspaceObservers.add(token)
+        }
+
+        let activeToken = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.refreshLoginItemState()
+                self.refreshAccessibilityAndArmTap()
+                self.refreshSystemSnapshots()
+            }
+        }
+        appObservers.add(activeToken)
+    }
+
+    private func scheduleDebouncedConfigurationSave(_ config: EdgePadConfiguration) {
+        // Immediate save if running isolated in unit tests (coordinator never started) so sync test checks pass.
+        guard didStart else {
+            EdgePadConfigStorage.save(config, to: userDefaults)
+            return
+        }
+        configSaveTask?.cancel()
+        let defaults = userDefaults
+        configSaveTask = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: .milliseconds(250), tolerance: .milliseconds(50))
+            } catch {
+                return
+            }
+            guard !Task.isCancelled else { return }
+            EdgePadConfigStorage.save(config, to: defaults)
+            self?.configSaveTask = nil
+        }
+    }
+
+    private func flushPendingConfigurationSave() {
+        configSaveTask?.cancel()
+        configSaveTask = nil
+        EdgePadConfigStorage.save(configuration, to: userDefaults)
     }
 
     // MARK: - User Actions & Diagnostics
@@ -286,12 +444,16 @@ final class EdgePadCoordinator {
     func requestAccessibilityPermission() {
         CursorFreezeEventTap.requestAccessibilityPrompt()
         CursorFreezeEventTap.openAccessibilitySettings()
-        startPermissionWatcherIfNeeded()
+        startPermissionWatcherIfNeeded(resetBudget: true)
     }
 
     func openAccessibilitySettings() {
         CursorFreezeEventTap.openAccessibilitySettings()
-        startPermissionWatcherIfNeeded()
+        startPermissionWatcherIfNeeded(resetBudget: true)
+    }
+
+    func openLoginItemsSettings() {
+        LoginItemController.openSystemSettingsLoginItems()
     }
 
     func setLoginItemEnabled(_ enabled: Bool) {
@@ -299,10 +461,11 @@ final class EdgePadCoordinator {
             try LoginItemController.setEnabled(enabled)
             appendLog(
                 title: enabled ? String(localized: "Launch at Login Enabled") : String(localized: "Launch at Login Disabled"),
-                detail: "SMAppService.mainApp",
+                detail: String(localized: "Login item updated"),
                 symbolName: "power.circle.fill"
             )
         } catch {
+            AppLogger.general.error("SMAppService update failed: \(error.localizedDescription, privacy: .public)")
             appendLog(
                 title: String(localized: "Login Item Error"),
                 detail: error.localizedDescription,
@@ -312,23 +475,54 @@ final class EdgePadCoordinator {
         refreshLoginItemState()
     }
 
-    func resetConfigurationToDefaults() {
+    func resetConfigurationToDefaults(undoManager: UndoManager? = nil) {
+        let previous = configuration
         configuration = .default
+        registerConfigurationUndo(previous: previous, actionName: String(localized: "Reset Settings"), undoManager: undoManager)
         appendLog(title: String(localized: "Defaults Restored"), detail: String(localized: "Left Brightness · Right Volume · Top-Left Play/Pause · Top-Right Mute"), symbolName: "arrow.counterclockwise")
     }
 
-    func addExcludedBundleID(_ bundleID: String) {
+    func addExcludedBundleID(_ bundleID: String, undoManager: UndoManager? = nil) {
         let trimmed = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !configuration.excludedBundleIDs.contains(trimmed) else { return }
+        let previous = configuration
         configuration.excludedBundleIDs.append(trimmed)
+        registerConfigurationUndo(previous: previous, actionName: String(localized: "Add Excluded App"), undoManager: undoManager)
     }
 
-    func removeExcludedBundleID(_ bundleID: String) {
+    func removeExcludedBundleID(_ bundleID: String, undoManager: UndoManager? = nil) {
+        guard configuration.excludedBundleIDs.contains(bundleID) else { return }
+        let previous = configuration
         configuration.excludedBundleIDs.removeAll { $0 == bundleID }
+        registerConfigurationUndo(previous: previous, actionName: String(localized: "Remove Excluded App"), undoManager: undoManager)
+    }
+
+    private func registerConfigurationUndo(previous: EdgePadConfiguration, actionName: String, undoManager: UndoManager?) {
+        guard let undoManager else { return }
+        let current = configuration
+        undoManager.registerUndo(withTarget: self) { target in
+            target.configuration = previous
+            target.registerConfigurationUndo(previous: current, actionName: actionName, undoManager: undoManager)
+        }
+        undoManager.setActionName(actionName)
     }
 
     func activateKeepAwake(duration: KeepAwakeDuration) {
-        keepAwakeController.activate(duration: duration)
+        let started = keepAwakeController.activate(duration: duration)
+        guard started else {
+            showBadgeHUD(
+                symbolName: "exclamationmark.triangle.fill",
+                title: String(localized: "Keep Awake Unavailable"),
+                subtitle: String(localized: "Could not create macOS power assertion"),
+                accentColorName: "red"
+            )
+            appendLog(
+                title: String(localized: "Keep Awake Unavailable"),
+                detail: String(localized: "Could not create macOS power assertion"),
+                symbolName: "exclamationmark.triangle.fill"
+            )
+            return
+        }
         showBadgeHUD(
             symbolName: "cup.and.saucer.fill",
             title: String(localized: "Keep Awake Enabled"),
@@ -346,7 +540,7 @@ final class EdgePadCoordinator {
             subtitle: String(localized: "Normal display sleep restored"),
             accentColorName: "accent"
         )
-        appendLog(title: String(localized: "Keep Awake Off"), detail: "IOPMAssertion released", symbolName: "moon.zzz.fill")
+        appendLog(title: String(localized: "Keep Awake Off"), detail: String(localized: "Normal display sleep restored"), symbolName: "moon.zzz.fill")
     }
 
     func toggleKeepAwake() {
@@ -359,8 +553,25 @@ final class EdgePadCoordinator {
 
     func startCleanMode(durationSeconds: Int = 60) {
         let clampedDuration = max(durationSeconds, 5)
+        if CursorFreezeEventTap.isSecureEventInputEnabled {
+            showBadgeHUD(
+                symbolName: "lock.shield",
+                title: String(localized: "Secure Input Active"),
+                subtitle: String(localized: "Leave password fields before starting Clean Mode"),
+                accentColorName: "red"
+            )
+            appendLog(
+                title: String(localized: "Secure Input Active"),
+                detail: String(localized: "Leave password fields before starting Clean Mode"),
+                symbolName: "lock.shield"
+            )
+            return
+        }
+
         refreshAccessibilityAndArmTap()
-        guard isAccessibilityGranted, let tap = eventTap, tap.startIfAuthorized() else {
+        guard isAccessibilityGranted,
+              let tap = eventTap,
+              tap.setCleanModeActive(true, durationSeconds: Double(clampedDuration)) else {
             isEventTapActive = false
             showBadgeHUD(
                 symbolName: "lock.shield",
@@ -375,21 +586,26 @@ final class EdgePadCoordinator {
         isCleanModeActive = true
         cleanModeRemainingSeconds = clampedDuration
         runtimeBridge?.setCleanModeActive(true)
-        tap.setCleanModeActive(true, durationSeconds: Double(clampedDuration))
         cleanModeOverlay.show(remainingSeconds: clampedDuration)
         appendLog(title: String(localized: "Clean Mode Enabled"), detail: String(localized: "Auto-unlocks in \(clampedDuration)s"), symbolName: "keyboard.badge.ellipsis")
 
+        let deadline = Date().addingTimeInterval(TimeInterval(clampedDuration))
         cleanModeTimerTask?.cancel()
         cleanModeTimerTask = Task { [weak self] in
-            var remaining = clampedDuration
-            while remaining > 0 {
-                try? await Task.sleep(for: .seconds(1))
-                guard !Task.isCancelled else { return }
-                remaining -= 1
+            while !Task.isCancelled {
+                let remaining = Int(ceil(deadline.timeIntervalSinceNow))
+                guard remaining > 0 else {
+                    self?.stopCleanMode(showHUD: true)
+                    return
+                }
                 self?.cleanModeRemainingSeconds = remaining
                 self?.cleanModeOverlay.update(remainingSeconds: remaining)
+                do {
+                    try await Task.sleep(for: .milliseconds(500))
+                } catch {
+                    return
+                }
             }
-            self?.stopCleanMode(showHUD: true)
         }
     }
 
@@ -420,7 +636,7 @@ final class EdgePadCoordinator {
         hudController.show(
             HUDPayload(
                 symbolName: volumeSymbol(for: vol, isMuted: snap.isMuted),
-                title: String(localized: "System Volume"),
+                title: EdgeSlideAction.volume.localizedTitle,
                 accentColorName: "accent",
                 style: .meter(value: vol, isMuted: snap.isMuted)
             ),
@@ -435,9 +651,23 @@ final class EdgePadCoordinator {
         hudController.show(
             HUDPayload(
                 symbolName: value < 0.35 ? "sun.min.fill" : "sun.max.fill",
-                title: String(localized: "Display Brightness"),
+                title: EdgeSlideAction.brightness.localizedTitle,
                 accentColorName: "amber",
                 style: .meter(value: value, isMuted: false)
+            ),
+            autoHideAfter: configuration.hudAutoHideDelay
+        )
+    }
+
+    /// Non-destructive badge HUD preview for corner hitboxes (safe for keyboard/VoiceOver inspection).
+    func previewCornerAction(corner: CornerPosition, action: CornerAction) {
+        guard action != .disabled else { return }
+        hudController.show(
+            HUDPayload(
+                symbolName: action.symbolName,
+                title: action.localizedTitle,
+                accentColorName: "accent",
+                style: .badge(subtitle: corner.localizedTitle)
             ),
             autoHideAfter: configuration.hudAutoHideDelay
         )
@@ -447,18 +677,35 @@ final class EdgePadCoordinator {
         recentEvents.removeAll()
     }
 
-    // MARK: - Frame Handling
-
-    private func applyFrameEvaluation(_ evaluation: FrameEvaluation, rawTouches: [TouchSample]) {
-        liveTouches = rawTouches.filter(\.isContactActive)
-        currentPhase = evaluation.phase
-        activeZone = evaluation.activeZone
-        totalFramesProcessed = runtimeBridge?.totalFramesProcessed ?? totalFramesProcessed
-
-        for output in evaluation.outputs {
-            executeGestureOutput(output)
+    func copyDiagnosticsToPasteboard() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
+        let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
+        let header = [
+            "EdgePad \(version) (Build \(build)) · macOS \(osVersion)",
+            "Monitor: \(monitorStatusMessage)",
+            "Trackpads: \(detectedTrackpads.count), Filtered Sensors: \(ignoredSensors.count)",
+            "Frames Processed: \(totalFramesProcessed)",
+            "Accessibility: \(isAccessibilityGranted), EventTap: \(isEventTapActive)",
+            "Audio: \(audioStatus.deviceName) (\(Int((audioStatus.volume * 100).rounded()))%, muted=\(audioStatus.isMuted), controllable=\(audioStatus.isControllable))",
+            "Brightness: \(brightnessStatus.backendDescription) (\(Int((brightnessStatus.brightness * 100).rounded()))%)",
+            "Recent Events (\(recentEvents.count)):"
+        ]
+        let eventLines = recentEvents.prefix(15).map { entry in
+            "  - [\(entry.timestamp.ISO8601Format())] \(entry.title): \(entry.detail)"
+        }
+        Task.detached(priority: .utility) {
+            let osLogs = AppLogger.recentDiagnosticLines(minutes: 10).suffix(25)
+            let fullReport = (header + eventLines + ["OSLog (Last 10m):"] + osLogs).joined(separator: "\n")
+            await MainActor.run {
+                let pb = NSPasteboard.general
+                pb.clearContents()
+                pb.setString(fullReport, forType: .string)
+            }
         }
     }
+
+    // MARK: - Gesture Execution
 
     private func executeGestureOutput(_ output: GestureOutput) {
         switch output {
@@ -475,7 +722,7 @@ final class EdgePadCoordinator {
                         hudController.show(
                             HUDPayload(
                                 symbolName: volumeSymbol(for: Double(snap.volume), isMuted: snap.isMuted),
-                                title: String(localized: "System Volume"),
+                                title: EdgeSlideAction.volume.localizedTitle,
                                 accentColorName: "accent",
                                 style: .meter(value: Double(snap.volume), isMuted: snap.isMuted)
                             ),
@@ -498,7 +745,7 @@ final class EdgePadCoordinator {
                     hudController.show(
                         HUDPayload(
                             symbolName: snap.brightness < 0.35 ? "sun.min.fill" : "sun.max.fill",
-                            title: String(localized: "Display Brightness"),
+                            title: EdgeSlideAction.brightness.localizedTitle,
                             accentColorName: "amber",
                             style: .meter(value: Double(snap.brightness), isMuted: false)
                         ),
@@ -506,7 +753,9 @@ final class EdgePadCoordinator {
                     )
                 }
             case .scroll:
-                MediaKeyDispatcher.postSmoothVerticalScroll(deltaNormalized: delta)
+                if MediaKeyDispatcher.canPostSyntheticEvents {
+                    MediaKeyDispatcher.postSmoothVerticalScroll(deltaNormalized: delta)
+                }
             }
 
         case .edgeSlideEnded(let side, let action):
@@ -517,9 +766,19 @@ final class EdgePadCoordinator {
             let detail: String
             switch action {
             case .volume:
-                detail = String(localized: "Volume \(Int((audioStatus.volume * 100).rounded()))%")
+                let pct = Int((audioStatus.volume * 100).rounded())
+                detail = String(localized: "Volume \(pct)%")
+                EdgePadAccessibilityAnnouncer.announce(
+                    String(localized: "\(EdgeSlideAction.volume.localizedTitle), \(Double(audioStatus.volume).formatted(.percent.precision(.fractionLength(0))))"),
+                    priority: .medium
+                )
             case .brightness:
-                detail = String(localized: "Brightness \(Int((brightnessStatus.brightness * 100).rounded()))%")
+                let pct = Int((brightnessStatus.brightness * 100).rounded())
+                detail = String(localized: "Brightness \(pct)%")
+                EdgePadAccessibilityAnnouncer.announce(
+                    String(localized: "\(EdgeSlideAction.brightness.localizedTitle), \(Double(brightnessStatus.brightness).formatted(.percent.precision(.fractionLength(0))))"),
+                    priority: .medium
+                )
             case .scroll:
                 detail = String(localized: "Precision scroll ended")
             case .disabled:
@@ -534,9 +793,18 @@ final class EdgePadCoordinator {
             executeCornerAction(corner: corner, action: action)
 
         case .threeFingerMiddleClick:
+            guard MediaKeyDispatcher.canPostSyntheticEvents else {
+                showBadgeHUD(
+                    symbolName: "lock.shield",
+                    title: String(localized: "Accessibility Required"),
+                    subtitle: String(localized: "Grant Accessibility to enable 3-finger middle click"),
+                    accentColorName: "red"
+                )
+                return
+            }
             performActionHaptic()
-            MediaKeyDispatcher.postMiddleClickAtCurrentCursor()
-            appendLog(title: String(localized: "3-Finger Tap"), detail: String(localized: "Middle-click dispatched"), symbolName: "computermouse.fill")
+            _ = MediaKeyDispatcher.postMiddleClickAtCurrentCursor()
+            appendLog(title: EnginePhase.threeFingerCandidate.localizedLabel, detail: String(localized: "Middle-click dispatched"), symbolName: "computermouse.fill")
         }
     }
 
@@ -546,8 +814,8 @@ final class EdgePadCoordinator {
             break
         case .playPause:
             MediaKeyDispatcher.postMediaKey(.playPause)
-            showBadgeHUD(symbolName: "playpause.fill", title: String(localized: "Play / Pause"), subtitle: corner.localizedTitle, accentColorName: "accent")
-            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: String(localized: "Play / Pause"), symbolName: "playpause.fill")
+            showBadgeHUD(symbolName: "playpause.fill", title: CornerAction.playPause.localizedTitle, subtitle: corner.localizedTitle, accentColorName: "accent")
+            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: CornerAction.playPause.localizedTitle, symbolName: "playpause.fill")
         case .toggleMute:
             let snap = audioController.toggleMute()
             audioStatus = snap
@@ -565,12 +833,12 @@ final class EdgePadCoordinator {
             appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: snap.isMuted ? String(localized: "Muted") : String(localized: "Audio restored"), symbolName: "speaker.slash.fill")
         case .nextTrack:
             MediaKeyDispatcher.postMediaKey(.nextTrack)
-            showBadgeHUD(symbolName: "forward.end.fill", title: String(localized: "Next Track"), subtitle: corner.localizedTitle, accentColorName: "accent")
-            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: String(localized: "Next Track"), symbolName: "forward.end.fill")
+            showBadgeHUD(symbolName: "forward.end.fill", title: CornerAction.nextTrack.localizedTitle, subtitle: corner.localizedTitle, accentColorName: "accent")
+            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: CornerAction.nextTrack.localizedTitle, symbolName: "forward.end.fill")
         case .previousTrack:
             MediaKeyDispatcher.postMediaKey(.previousTrack)
-            showBadgeHUD(symbolName: "backward.end.fill", title: String(localized: "Previous Track"), subtitle: corner.localizedTitle, accentColorName: "accent")
-            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: String(localized: "Previous Track"), symbolName: "backward.end.fill")
+            showBadgeHUD(symbolName: "backward.end.fill", title: CornerAction.previousTrack.localizedTitle, subtitle: corner.localizedTitle, accentColorName: "accent")
+            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: CornerAction.previousTrack.localizedTitle, symbolName: "backward.end.fill")
         case .toggleKeepAwake:
             toggleKeepAwake()
         case .startCleanMode:
@@ -617,10 +885,13 @@ final class EdgePadCoordinator {
 
     private func triggerStepHaptic(forNormalizedValue value: Double) {
         guard configuration.hapticFeedbackEnabled else { return }
-        let bucket = Int((min(max(value, 0), 1) * 16.0).rounded())
+        let clamped = min(max(value, 0), 1)
+        let bucket = Int((clamped * 16.0).rounded())
         if bucket != lastHapticStepBucket {
             lastHapticStepBucket = bucket
-            NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
+            // Distinct stronger detent when hitting 0% or 100% bounds.
+            let pattern: NSHapticFeedbackManager.FeedbackPattern = (bucket == 0 || bucket == 16) ? .levelChange : .alignment
+            NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
         }
     }
 
@@ -632,26 +903,40 @@ final class EdgePadCoordinator {
     private func refreshAccessibilityAndArmTap() {
         isAccessibilityGranted = CursorFreezeEventTap.isAccessibilityGranted
         if isAccessibilityGranted {
-            isEventTapActive = eventTap?.startIfAuthorized() ?? false
+            isEventTapActive = eventTap?.startIfAuthorized(cleanMode: isCleanModeActive) ?? false
         } else {
+            if isCleanModeActive {
+                stopCleanMode(showHUD: false)
+            }
+            eventTap?.stop()
             isEventTapActive = false
         }
     }
 
-    private func startPermissionWatcherIfNeeded() {
-        guard !isAccessibilityGranted, permissionPollTask == nil else { return }
+    private func startPermissionWatcherIfNeeded(resetBudget: Bool = false) {
+        guard !isAccessibilityGranted else { return }
+        if resetBudget {
+            permissionPollTask?.cancel()
+            permissionPollTask = nil
+        }
+        guard permissionPollTask == nil else { return }
         permissionPollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1.5))
-                guard let self else { return }
-                let granted = CursorFreezeEventTap.isAccessibilityGranted
-                if granted {
+            // Poll up to ~2 minutes with energy-friendly tolerance; app activation also re-checks anytime.
+            for _ in 0..<80 {
+                do {
+                    try await Task.sleep(for: .seconds(1.5), tolerance: .milliseconds(500))
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled, let self, self.didStart else { return }
+                if CursorFreezeEventTap.isAccessibilityGranted {
                     self.refreshAccessibilityAndArmTap()
-                    self.appendLog(title: String(localized: "Accessibility Granted"), detail: String(localized: "Cursor freeze and Clean Mode are now active"), symbolName: "checkmark.shield.fill")
+                    self.appendLog(title: String(localized: "Accessibility Granted"), detail: String(localized: "Pointer freeze and Clean Mode are now active"), symbolName: "checkmark.shield.fill")
                     self.permissionPollTask = nil
                     return
                 }
             }
+            self?.permissionPollTask = nil
         }
     }
 
@@ -673,6 +958,7 @@ final class EdgePadCoordinator {
 
     private func refreshLoginItemState() {
         isLoginItemEnabled = LoginItemController.isEnabled
+        loginItemRequiresApproval = LoginItemController.requiresApproval
         loginItemStatusDescription = LoginItemController.statusDescription
         loginItemStatusWarning = LoginItemController.statusWarning
     }

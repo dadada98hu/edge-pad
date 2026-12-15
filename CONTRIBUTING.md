@@ -4,8 +4,8 @@ Thank you for helping make macOS trackpad gestures fast, transparent, and rock-s
 
 ## Development Setup
 
-- **macOS 15.0+** (macOS 26+ enables native Liquid Glass HUD styling)
-- **Xcode 16.2+ / Swift 6.0+**
+- **macOS 15.0+** (macOS 26+ enables native Liquid Glass HUD styling and `.icon` compilation)
+- **Xcode 26+ / Swift 6.0+** (Xcode 16.2+ builds `EdgePadCore` via SwiftPM)
 - Optional: [`xcodegen`](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`) if you modify `project.yml`
 
 ## Project Layout

@@ -4,8 +4,11 @@ import SwiftUI
 struct UtilitiesAndExclusionsView: View {
     @Bindable var coordinator: EdgePadCoordinator
     @Binding var showDiagnosticsSheet: Bool
+    @Environment(\.undoManager) private var undoManager
     @State private var showManualBundleIDEntry = false
     @State private var customBundleID = ""
+    @State private var runningAppCandidates: [FrontmostAppInfo] = []
+    @FocusState private var isBundleIDFieldFocused: Bool
 
     private let quickExcludePresets: [(name: String, bundleID: String)] = [
         ("Blender", "org.blenderfoundation.blender"),
@@ -19,12 +22,12 @@ struct UtilitiesAndExclusionsView: View {
             Section {
                 HStack(spacing: 10) {
                     Menu {
-                        let running = coordinator.runningAppExclusionCandidates()
-                        if !running.isEmpty {
+                        if !runningAppCandidates.isEmpty {
                             Section("Running Apps") {
-                                ForEach(running, id: \.bundleIdentifier) { app in
+                                ForEach(runningAppCandidates, id: \.bundleIdentifier) { app in
                                     Button(app.name) {
-                                        coordinator.addExcludedBundleID(app.bundleIdentifier)
+                                        coordinator.addExcludedBundleID(app.bundleIdentifier, undoManager: undoManager)
+                                        refreshRunningAppCandidates()
                                     }
                                 }
                             }
@@ -33,7 +36,8 @@ struct UtilitiesAndExclusionsView: View {
                         Section("Popular Creative & Full-Screen Apps") {
                             ForEach(quickExcludePresets, id: \.bundleID) { preset in
                                 Button(preset.name) {
-                                    coordinator.addExcludedBundleID(preset.bundleID)
+                                    coordinator.addExcludedBundleID(preset.bundleID, undoManager: undoManager)
+                                    refreshRunningAppCandidates()
                                 }
                                 .disabled(coordinator.configuration.excludedBundleIDs.contains(preset.bundleID))
                             }
@@ -42,7 +46,8 @@ struct UtilitiesAndExclusionsView: View {
                         Divider()
 
                         Button("Enter Bundle ID Manually…") {
-                            showManualBundleIDEntry.toggle()
+                            showManualBundleIDEntry = true
+                            isBundleIDFieldFocused = true
                         }
                     } label: {
                         Label("Add App", systemImage: "plus")
@@ -53,7 +58,8 @@ struct UtilitiesAndExclusionsView: View {
                        current.isRegularApp,
                        current.bundleIdentifier != Bundle.main.bundleIdentifier {
                         Button(String(localized: "Add \"\(current.name)\"")) {
-                            coordinator.addExcludedBundleID(current.bundleIdentifier)
+                            coordinator.addExcludedBundleID(current.bundleIdentifier, undoManager: undoManager)
+                            refreshRunningAppCandidates()
                         }
                         .disabled(coordinator.configuration.excludedBundleIDs.contains(current.bundleIdentifier))
                     }
@@ -63,14 +69,30 @@ struct UtilitiesAndExclusionsView: View {
 
                 if showManualBundleIDEntry {
                     HStack(spacing: 8) {
-                        TextField("e.g. com.adobe.Photoshop", text: $customBundleID)
-                            .textFieldStyle(.roundedBorder)
+                        TextField(
+                            "Bundle ID",
+                            text: $customBundleID,
+                            prompt: Text("For example, com.adobe.Photoshop")
+                        )
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .focused($isBundleIDFieldFocused)
+                        .accessibilityLabel("Bundle ID")
+                        .onSubmit {
+                            submitManualBundleID()
+                        }
+                        .onExitCommand {
+                            cancelManualBundleID()
+                        }
+
                         Button("Add") {
-                            coordinator.addExcludedBundleID(customBundleID)
-                            customBundleID = ""
-                            showManualBundleIDEntry = false
+                            submitManualBundleID()
                         }
                         .disabled(customBundleID.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+
+                        Button("Cancel", role: .cancel) {
+                            cancelManualBundleID()
+                        }
                     }
                 }
 
@@ -80,21 +102,24 @@ struct UtilitiesAndExclusionsView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(coordinator.configuration.excludedBundleIDs, id: \.self) { bundleID in
+                        let appName = coordinator.displayName(forExcludedBundleID: bundleID)
                         HStack(spacing: 10) {
                             if let icon = coordinator.appIcon(forExcludedBundleID: bundleID) {
                                 Image(nsImage: icon)
                                     .resizable()
                                     .frame(width: 20, height: 20)
+                                    .accessibilityHidden(true)
                             } else {
                                 Image(systemName: "app.dashed")
                                     .foregroundStyle(.secondary)
                                     .frame(width: 20, height: 20)
+                                    .accessibilityHidden(true)
                             }
 
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(coordinator.displayName(forExcludedBundleID: bundleID))
+                                Text(appName)
                                     .font(.callout)
-                                if coordinator.displayName(forExcludedBundleID: bundleID) != bundleID {
+                                if appName != bundleID {
                                     Text(bundleID)
                                         .font(.caption2)
                                         .foregroundStyle(.tertiary)
@@ -102,14 +127,16 @@ struct UtilitiesAndExclusionsView: View {
                             }
                             Spacer()
                             Button(role: .destructive) {
-                                coordinator.removeExcludedBundleID(bundleID)
+                                coordinator.removeExcludedBundleID(bundleID, undoManager: undoManager)
+                                refreshRunningAppCandidates()
                             } label: {
                                 Image(systemName: "trash")
                                     .frame(width: 28, height: 28)
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.borderless)
-                            .accessibilityLabel(String(localized: "Remove \(coordinator.displayName(forExcludedBundleID: bundleID))"))
+                            .help(String(localized: "Remove \(appName)"))
+                            .accessibilityLabel(String(localized: "Remove \(appName)"))
                         }
                     }
                 }
@@ -120,28 +147,17 @@ struct UtilitiesAndExclusionsView: View {
             }
 
             Section("Utilities") {
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Keep Awake")
-                        if let expiry = coordinator.keepAwakeExpiryDate {
-                            Text("Keeping display awake until \(expiry, style: .time)")
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(.teal)
-                        } else if coordinator.isKeepAwakeActive {
-                            Text("Keeping display awake indefinitely")
-                                .font(.caption)
-                                .foregroundStyle(.teal)
-                        } else {
-                            Text("Temporarily prevent display sleep; also toggleable from the menu bar.")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Spacer()
+                LabeledContent {
                     Menu(coordinator.isKeepAwakeActive ? String(localized: "Active") : String(localized: "Turn On")) {
                         ForEach(KeepAwakeDuration.allCases) { preset in
-                            Button(preset.localizedTitle) {
+                            Button {
                                 coordinator.activateKeepAwake(duration: preset)
+                            } label: {
+                                if coordinator.isKeepAwakeActive && coordinator.activeKeepAwakeDuration == preset {
+                                    Label(preset.localizedTitle, systemImage: "checkmark")
+                                } else {
+                                    Text(preset.localizedTitle)
+                                }
                             }
                         }
                         if coordinator.isKeepAwakeActive {
@@ -152,16 +168,32 @@ struct UtilitiesAndExclusionsView: View {
                         }
                     }
                     .fixedSize()
+                    .accessibilityLabel("Keep Awake")
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Keep Awake")
+                        if let expiry = coordinator.keepAwakeExpiryDate {
+                            Label {
+                                Text("Keeping display awake until \(expiry, style: .time)")
+                                    .font(.caption.monospacedDigit())
+                            } icon: {
+                                Image(systemName: "cup.and.saucer.fill")
+                                    .font(.caption)
+                            }
+                            .foregroundStyle(.teal)
+                        } else if coordinator.isKeepAwakeActive {
+                            Label("Keeping display awake indefinitely", systemImage: "cup.and.saucer.fill")
+                                .font(.caption)
+                                .foregroundStyle(.teal)
+                        } else {
+                            Text("Temporarily prevent display sleep; also available from the menu bar.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
                 }
 
-                HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Clean Mode Lock")
-                        Text("Temporarily blocks keyboard and trackpad input. Press Esc 3× or ⌘⌥Q to unlock.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer()
+                LabeledContent {
                     Button(
                         coordinator.isCleanModeActive
                             ? String(localized: "Unlock (\(coordinator.cleanModeRemainingSeconds)s)")
@@ -173,38 +205,75 @@ struct UtilitiesAndExclusionsView: View {
                             coordinator.startCleanMode(durationSeconds: 60)
                         }
                     }
+                    .monospacedDigit()
                     .buttonStyle(.bordered)
+                    .accessibilityLabel(CornerAction.startCleanMode.localizedTitle)
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(CornerAction.startCleanMode.localizedTitle)
+                        Text("Temporarily blocks keyboard and trackpad input. Press Esc 3× or ⌘⌥Q to unlock.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
 
             Section("System & Status") {
-                Toggle(
-                    isOn: Binding(
-                        get: { coordinator.isLoginItemEnabled },
-                        set: { coordinator.setLoginItemEnabled($0) }
-                    )
-                ) {
-                    VStack(alignment: .leading, spacing: 2) {
+                Toggle(isOn: $coordinator.launchAtLogin) {
+                    VStack(alignment: .leading, spacing: 4) {
                         Text("Launch Silently at Login")
                         if let warning = coordinator.loginItemStatusWarning {
-                            Text(warning)
-                                .font(.caption)
-                                .foregroundStyle(.orange)
+                            HStack(spacing: 8) {
+                                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.orange)
+                                if coordinator.loginItemRequiresApproval {
+                                    Button("Open Settings") {
+                                        coordinator.openLoginItemsSettings()
+                                    }
+                                    .controlSize(.mini)
+                                }
+                            }
                         }
                     }
                 }
 
-                HStack {
-                    Text("Hardware & Gesture Diagnostics")
-                    Spacer()
+                LabeledContent("Hardware & Gesture Diagnostics") {
                     Button("Inspect…") {
                         showDiagnosticsSheet = true
                     }
                     .buttonStyle(.bordered)
+                    .accessibilityLabel("Inspect Hardware & Gesture Diagnostics")
                 }
             }
         }
         .formStyle(.grouped)
+        .onAppear {
+            refreshRunningAppCandidates()
+        }
+        .onChange(of: coordinator.frontmostApp) { _, _ in
+            refreshRunningAppCandidates()
+        }
+    }
+
+    private func refreshRunningAppCandidates() {
+        runningAppCandidates = coordinator.runningAppExclusionCandidates()
+    }
+
+    private func submitManualBundleID() {
+        let trimmed = customBundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        coordinator.addExcludedBundleID(trimmed, undoManager: undoManager)
+        customBundleID = ""
+        showManualBundleIDEntry = false
+        isBundleIDFieldFocused = false
+        refreshRunningAppCandidates()
+    }
+
+    private func cancelManualBundleID() {
+        customBundleID = ""
+        showManualBundleIDEntry = false
+        isBundleIDFieldFocused = false
     }
 }
 

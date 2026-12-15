@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
 import IOKit.pwr_mgt
+import os
 import ServiceManagement
 
 enum KeepAwakeDuration: Int, CaseIterable, Identifiable, Sendable {
@@ -21,39 +22,87 @@ enum KeepAwakeDuration: Int, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Nonisolated RAII wrapper guaranteeing `IOPMAssertionRelease` on deallocation.
+private final class PowerAssertionBox: Sendable {
+    private let lock = OSAllocatedUnfairLock<IOPMAssertionID>(initialState: 0)
+
+    func replace(with newID: IOPMAssertionID) {
+        let old = lock.withLock { current -> IOPMAssertionID in
+            let prev = current
+            current = newID
+            return prev
+        }
+        if old != 0 {
+            IOPMAssertionRelease(old)
+        }
+    }
+
+    func releaseIfNeeded() {
+        replace(with: 0)
+    }
+
+    deinit {
+        releaseIfNeeded()
+    }
+}
+
 @MainActor
 final class KeepAwakeController {
-    private var assertionID: IOPMAssertionID = 0
+    private let assertionBox = PowerAssertionBox()
     private var expiryTask: Task<Void, Never>?
 
     private(set) var isActive = false
+    private(set) var activeDuration: KeepAwakeDuration?
     private(set) var expiryDate: Date?
-    var onStateChanged: ((Bool, Date?) -> Void)?
+    var onStateChanged: ((Bool, KeepAwakeDuration?, Date?) -> Void)?
 
-    func activate(duration: KeepAwakeDuration) {
+    @discardableResult
+    func activate(duration: KeepAwakeDuration) -> Bool {
         deactivate(notify: false)
 
         var newID: IOPMAssertionID = 0
         let reason = "EdgePad Keep Awake" as CFString
-        let result = IOPMAssertionCreateWithName(
-            kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
-            IOPMAssertionLevel(kIOPMAssertionLevelOn),
-            reason,
-            &newID
-        )
-        guard result == kIOReturnSuccess else {
-            onStateChanged?(false, nil)
-            return
+        let result: IOReturn
+        if duration.rawValue > 0 {
+            // Kernel-level powerd timeout acts as an automatic safety fallback even if the process terminates abnormally.
+            result = IOPMAssertionCreateWithDescription(
+                kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+                reason,
+                nil,
+                nil,
+                nil,
+                CFTimeInterval(duration.rawValue),
+                kIOPMAssertionTimeoutActionRelease as CFString,
+                &newID
+            )
+        } else {
+            result = IOPMAssertionCreateWithName(
+                kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+                IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                reason,
+                &newID
+            )
         }
 
-        assertionID = newID
+        guard result == kIOReturnSuccess else {
+            AppLogger.general.error("IOPMAssertion creation failed with code \(result, privacy: .public)")
+            onStateChanged?(false, nil, nil)
+            return false
+        }
+
+        assertionBox.replace(with: newID)
         isActive = true
+        activeDuration = duration
 
         if duration.rawValue > 0 {
             let target = Date().addingTimeInterval(TimeInterval(duration.rawValue))
             expiryDate = target
             expiryTask = Task { [weak self] in
-                try? await Task.sleep(for: .seconds(duration.rawValue))
+                do {
+                    try await Task.sleep(for: .seconds(duration.rawValue), tolerance: .seconds(2))
+                } catch {
+                    return
+                }
                 guard !Task.isCancelled else { return }
                 self?.deactivate(notify: true)
             }
@@ -61,30 +110,29 @@ final class KeepAwakeController {
             expiryDate = nil
         }
 
-        onStateChanged?(true, expiryDate)
+        onStateChanged?(true, activeDuration, expiryDate)
+        return true
     }
 
+    @discardableResult
     func toggle(defaultDuration: KeepAwakeDuration = .hour1) -> Bool {
         if isActive {
             deactivate(notify: true)
             return false
         } else {
-            activate(duration: defaultDuration)
-            return isActive
+            return activate(duration: defaultDuration)
         }
     }
 
     func deactivate(notify: Bool = true) {
         expiryTask?.cancel()
         expiryTask = nil
-        if isActive && assertionID != 0 {
-            IOPMAssertionRelease(assertionID)
-            assertionID = 0
-        }
+        assertionBox.releaseIfNeeded()
         isActive = false
+        activeDuration = nil
         expiryDate = nil
         if notify {
-            onStateChanged?(false, nil)
+            onStateChanged?(false, nil, nil)
         }
     }
 }
@@ -101,32 +149,58 @@ struct FrontmostAppInfo: Equatable, Sendable {
     }
 }
 
+/// Nonisolated RAII box removing block-based `NotificationCenter` observers in `deinit`.
+final class NotificationObserverBox {
+    private let center: NotificationCenter
+    private var tokens: [any NSObjectProtocol] = []
+
+    init(center: NotificationCenter) {
+        self.center = center
+    }
+
+    func add(_ token: any NSObjectProtocol) {
+        tokens.append(token)
+    }
+
+    func removeAll() {
+        for token in tokens {
+            center.removeObserver(token)
+        }
+        tokens.removeAll()
+    }
+
+    deinit {
+        removeAll()
+    }
+}
+
 @MainActor
 final class FrontmostAppWatcher {
-    private var observer: (any NSObjectProtocol)?
+    private let observerBox = NotificationObserverBox(center: NSWorkspace.shared.notificationCenter)
+    private var isStarted = false
     private(set) var currentApp: FrontmostAppInfo?
     var onAppChanged: ((FrontmostAppInfo?) -> Void)?
 
     func start() {
         updateFromWorkspace(NSWorkspace.shared.frontmostApplication)
-        guard observer == nil else { return }
-        observer = NSWorkspace.shared.notificationCenter.addObserver(
+        guard !isStarted else { return }
+        isStarted = true
+        let token = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didActivateApplicationNotification,
             object: nil,
             queue: .main
         ) { [weak self] notification in
             let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            Task { @MainActor in
+            MainActor.assumeIsolated {
                 self?.updateFromWorkspace(app)
             }
         }
+        observerBox.add(token)
     }
 
     func stop() {
-        if let observer {
-            NSWorkspace.shared.notificationCenter.removeObserver(observer)
-            self.observer = nil
-        }
+        observerBox.removeAll()
+        isStarted = false
     }
 
     private func updateFromWorkspace(_ app: NSRunningApplication?) {
@@ -149,6 +223,10 @@ final class FrontmostAppWatcher {
 enum LoginItemController {
     static var isEnabled: Bool {
         SMAppService.mainApp.status == .enabled
+    }
+
+    static var requiresApproval: Bool {
+        SMAppService.mainApp.status == .requiresApproval
     }
 
     static var statusDescription: String {
@@ -176,5 +254,9 @@ enum LoginItemController {
         } else {
             try SMAppService.mainApp.unregister()
         }
+    }
+
+    static func openSystemSettingsLoginItems() {
+        SMAppService.openSystemSettingsLoginItems()
     }
 }

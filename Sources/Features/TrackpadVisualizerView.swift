@@ -1,5 +1,22 @@
+import AppKit
 import EdgePadCore
 import SwiftUI
+
+private struct TrackpadZoneButtonStyle: ButtonStyle {
+    let highlightColor: Color
+    let cornerRadius: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .brightness(configuration.isPressed ? -0.06 : 0)
+            .overlay {
+                if configuration.isPressed {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .fill(highlightColor.opacity(0.18))
+                }
+            }
+    }
+}
 
 struct TrackpadVisualizerView: View {
     let configuration: EdgePadConfiguration
@@ -8,9 +25,18 @@ struct TrackpadVisualizerView: View {
     let activeZone: TrackpadZone?
     var compact: Bool = false
     var onPreviewEdge: ((EdgeSide) -> Void)? = nil
+    var onPreviewCorner: ((CornerPosition, CornerAction) -> Void)? = nil
+
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     private let outerRadius: CGFloat = 16
     private let cornerInset: CGFloat = 4
+
+    private var increasedContrast: Bool {
+        colorSchemeContrast == .increased
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 8 : 10) {
@@ -23,11 +49,17 @@ struct TrackpadVisualizerView: View {
 
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: outerRadius, style: .continuous)
-                        .fill(.quaternary.opacity(0.45))
-                        .overlay(
+                        .fill(reduceTransparency || increasedContrast
+                              ? AnyShapeStyle(Color(nsColor: .controlBackgroundColor))
+                              : AnyShapeStyle(.quaternary.opacity(0.45)))
+                        .overlay {
                             RoundedRectangle(cornerRadius: outerRadius, style: .continuous)
-                                .strokeBorder(.primary.opacity(0.14), lineWidth: 1)
-                        )
+                                .strokeBorder(
+                                    .primary.opacity(increasedContrast ? 0.42 : 0.16),
+                                    lineWidth: increasedContrast ? 1.5 : 1
+                                )
+                        }
+                        .accessibilityHidden(true)
 
                     if configuration.leftEdge.action != .disabled {
                         let isLit = activeZone == .edge(.left)
@@ -36,7 +68,8 @@ struct TrackpadVisualizerView: View {
                             action: configuration.leftEdge.action,
                             isLit: isLit,
                             color: color(for: configuration.leftEdge.action),
-                            isLeading: true
+                            isLeading: true,
+                            railWidth: edgeW
                         )
                         .frame(width: edgeW, height: height)
                     }
@@ -48,7 +81,8 @@ struct TrackpadVisualizerView: View {
                             action: configuration.rightEdge.action,
                             isLit: isLit,
                             color: color(for: configuration.rightEdge.action),
-                            isLeading: false
+                            isLeading: false,
+                            railWidth: edgeW
                         )
                         .frame(width: edgeW, height: height)
                         .offset(x: width - edgeW, y: 0)
@@ -86,12 +120,15 @@ struct TrackpadVisualizerView: View {
                                 .foregroundStyle(phaseCenterStyle)
                             Text(liveHintText)
                                 .font(.caption)
-                                .foregroundStyle(activeZone == nil ? AnyShapeStyle(.secondary) : phaseCenterStyle)
+                                .foregroundStyle(activeZone == nil
+                                                 ? AnyShapeStyle(increasedContrast ? .primary : .secondary)
+                                                 : phaseCenterStyle)
                                 .multilineTextAlignment(.center)
                         }
                         .padding(.horizontal, edgeW + 16)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
 
                     ForEach(liveTouches) { touch in
@@ -107,12 +144,26 @@ struct TrackpadVisualizerView: View {
                             Circle()
                                 .fill(isPalm ? Color.red : Color.accentColor)
                                 .frame(width: dotDiameter, height: dotDiameter)
-                                .overlay(
-                                    Circle()
-                                        .strokeBorder(.white.opacity(0.88), lineWidth: 1.5)
-                                )
+                                .overlay {
+                                    if isPalm {
+                                        Circle()
+                                            .strokeBorder(
+                                                .white.opacity(0.95),
+                                                style: StrokeStyle(lineWidth: 1.5, dash: [3, 2])
+                                            )
+                                    } else {
+                                        Circle()
+                                            .strokeBorder(.white.opacity(0.88), lineWidth: 1.5)
+                                    }
+                                }
+                            if isPalm {
+                                Image(systemName: "hand.raised.fill")
+                                    .font(.system(size: max(10, dotDiameter * 0.45), weight: .bold))
+                                    .foregroundStyle(.white)
+                            }
                         }
                         .position(x: px, y: py)
+                        .accessibilityHidden(true)
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: outerRadius, style: .continuous))
@@ -128,31 +179,44 @@ struct TrackpadVisualizerView: View {
                 Spacer()
                 Text("Touches \(liveTouches.count)")
                     .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(increasedContrast ? .primary : .secondary)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(String(localized: "Live trackpad visualizer, current state: \(currentPhase.localizedLabel)"))
+            .accessibilityValue(String(localized: "Touches \(liveTouches.count)"))
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(String(localized: "Live trackpad visualizer, current state: \(currentPhase.localizedLabel)"))
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
-    private func edgeRail(side: EdgeSide, action: EdgeSlideAction, isLit: Bool, color: Color, isLeading: Bool) -> some View {
+    private func edgeRail(
+        side: EdgeSide,
+        action: EdgeSlideAction,
+        isLit: Bool,
+        color: Color,
+        isLeading: Bool,
+        railWidth: CGFloat
+    ) -> some View {
+        let showText = !compact && railWidth >= 42
         let content = ZStack {
             Rectangle()
-                .fill(color.opacity(isLit ? 0.34 : 0.14))
+                .fill(color.opacity(isLit ? 0.34 : (increasedContrast ? 0.22 : 0.14)))
             VStack(spacing: 4) {
                 Image(systemName: action.symbolName)
                     .font(.caption.weight(.semibold))
-                if !compact {
+                if showText {
                     Text(shortLabel(for: action))
                         .font(.caption2.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                 }
             }
             .foregroundStyle(color)
+            .padding(.horizontal, 2)
         }
         .overlay(alignment: isLeading ? .trailing : .leading) {
             Rectangle()
-                .fill(color.opacity(isLit ? 0.85 : 0.32))
+                .fill(color.opacity(isLit ? 0.88 : (increasedContrast ? 0.55 : 0.32)))
                 .frame(width: isLit ? 2 : 1)
         }
 
@@ -162,11 +226,13 @@ struct TrackpadVisualizerView: View {
             } label: {
                 content
             }
-            .buttonStyle(.plain)
+            .buttonStyle(TrackpadZoneButtonStyle(highlightColor: color, cornerRadius: 0))
             .help(String(localized: "Click to preview \(action.localizedTitle) HUD"))
             .accessibilityLabel(String(localized: "Preview \(side.localizedTitle) \(action.localizedTitle) HUD"))
+            .accessibilityHint(String(localized: "Shows the floating HUD preview without changing system settings."))
         } else {
             content
+                .accessibilityHidden(true)
         }
     }
 
@@ -180,29 +246,60 @@ struct TrackpadVisualizerView: View {
         if binding.isActive {
             let isLit = activeZone == .corner(corner)
             let innerRadius = max(outerRadius - cornerInset, 6)
-            ZStack {
-                RoundedRectangle(cornerRadius: innerRadius, style: .continuous)
-                    .fill(.regularMaterial)
+            let boxW = max(size.width - cornerInset * 2, 24)
+            let boxH = max(size.height - cornerInset * 2, 24)
+            let showTapText = !compact && boxW >= 54 && boxH >= 36
+
+            let tile = ZStack {
+                if reduceTransparency || increasedContrast {
+                    RoundedRectangle(cornerRadius: innerRadius, style: .continuous)
+                        .fill(Color(nsColor: .windowBackgroundColor))
+                } else {
+                    RoundedRectangle(cornerRadius: innerRadius, style: .continuous)
+                        .fill(.regularMaterial)
+                }
                 RoundedRectangle(cornerRadius: innerRadius, style: .continuous)
                     .fill(isLit ? Color.accentColor.opacity(0.32) : Color.primary.opacity(0.06))
-                    .overlay(
+                    .overlay {
                         RoundedRectangle(cornerRadius: innerRadius, style: .continuous)
                             .strokeBorder(
-                                isLit ? Color.accentColor.opacity(0.85) : Color.primary.opacity(0.18),
-                                lineWidth: isLit ? 1.5 : 1
+                                isLit
+                                    ? Color.accentColor.opacity(0.90)
+                                    : Color.primary.opacity(increasedContrast ? 0.42 : 0.18),
+                                lineWidth: isLit || increasedContrast ? 1.5 : 1
                             )
-                    )
+                    }
                 VStack(spacing: 2) {
                     Image(systemName: binding.action.symbolName)
                         .font(.caption.weight(.semibold))
-                    if !compact {
+                    if showTapText {
                         Text(binding.trigger == .doubleTap ? String(localized: "2× Tap") : String(localized: "1× Tap"))
                             .font(.caption2.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
                     }
                 }
                 .foregroundStyle(.primary)
+                .padding(.horizontal, 2)
             }
-            .frame(width: max(size.width - cornerInset * 2, 24), height: max(size.height - cornerInset * 2, 24))
+            .frame(width: boxW, height: boxH)
+
+            Group {
+                if let onPreviewCorner {
+                    Button {
+                        onPreviewCorner(corner, binding.action)
+                    } label: {
+                        tile
+                    }
+                    .buttonStyle(TrackpadZoneButtonStyle(highlightColor: .accentColor, cornerRadius: innerRadius))
+                    .help(String(localized: "Click to preview \(binding.action.localizedTitle) HUD"))
+                    .accessibilityLabel(String(localized: "\(corner.localizedTitle), \(binding.trigger.localizedTitle), \(binding.action.localizedTitle)"))
+                    .accessibilityHint(String(localized: "Shows a non-destructive HUD preview for this corner action."))
+                } else {
+                    tile
+                        .accessibilityHidden(true)
+                }
+            }
             .offset(x: offset.x + cornerInset, y: offset.y + cornerInset)
         }
     }
@@ -218,10 +315,22 @@ struct TrackpadVisualizerView: View {
         case .threeFingerCandidate:
             return String(localized: "Detecting 3-finger tap")
         case .disarmed:
-            return String(localized: "Normal cursor movement (passed through)")
+            return String(localized: "Normal pointer movement (passed through)")
         case .idle:
+            return dynamicIdleHint
+        }
+    }
+
+    private var dynamicIdleHint: String {
+        let left = configuration.leftEdge.action
+        let right = configuration.rightEdge.action
+        if left == .brightness && right == .volume {
             return String(localized: "Slide the left edge for brightness, right edge for volume")
         }
+        if left == .disabled && right == .disabled {
+            return String(localized: "Enable an edge or corner action below to try live gestures")
+        }
+        return String(localized: "Slide an active edge band or click it to preview the HUD")
     }
 
     private var phaseCenterSymbol: String {
@@ -237,16 +346,19 @@ struct TrackpadVisualizerView: View {
 
     private var phaseCenterStyle: AnyShapeStyle {
         switch currentPhase {
-        case .edgeActive: return AnyShapeStyle(Color.accentColor)
-        case .edgeArmed, .cornerCandidate, .threeFingerCandidate: return AnyShapeStyle(Color.orange)
-        case .idle, .disarmed: return AnyShapeStyle(.tertiary)
+        case .edgeActive:
+            return AnyShapeStyle(Color.accentColor)
+        case .edgeArmed, .cornerCandidate, .threeFingerCandidate:
+            return AnyShapeStyle(Color.orange)
+        case .idle, .disarmed:
+            return AnyShapeStyle(increasedContrast || differentiateWithoutColor ? .secondary : .tertiary)
         }
     }
 
     private func color(for action: EdgeSlideAction) -> Color {
         switch action {
         case .brightness: return .orange
-        case .volume: return .blue
+        case .volume: return .accentColor
         case .scroll: return .teal
         case .disabled: return .secondary
         }
@@ -274,7 +386,7 @@ struct TrackpadVisualizerView: View {
         switch currentPhase {
         case .edgeActive: return .accentColor
         case .edgeArmed, .cornerCandidate, .threeFingerCandidate: return .orange
-        case .idle, .disarmed: return .secondary
+        case .idle, .disarmed: return increasedContrast ? .primary : .secondary
         }
     }
 }

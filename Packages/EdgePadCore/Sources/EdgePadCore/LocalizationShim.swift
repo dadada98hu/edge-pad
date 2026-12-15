@@ -34,10 +34,6 @@ struct _LinuxLocalizationValue: ExpressibleByStringInterpolation, ExpressibleByS
 }
 
 extension String {
-    init(localized key: StaticString, bundle: Bundle? = nil) {
-        self = "\(key)"
-    }
-
     init(localized value: _LinuxLocalizationValue, bundle: Bundle? = nil) {
         self = value.resolved
     }

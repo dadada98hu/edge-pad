@@ -21,7 +21,7 @@ struct UtilitiesAndExclusionsView: View {
                     Menu {
                         let running = coordinator.runningAppExclusionCandidates()
                         if !running.isEmpty {
-                            Section("正在运行") {
+                            Section("Running Apps") {
                                 ForEach(running, id: \.bundleIdentifier) { app in
                                     Button(app.name) {
                                         coordinator.addExcludedBundleID(app.bundleIdentifier)
@@ -30,7 +30,7 @@ struct UtilitiesAndExclusionsView: View {
                             }
                         }
 
-                        Section("常见全屏与创作软件") {
+                        Section("Popular Creative & Full-Screen Apps") {
                             ForEach(quickExcludePresets, id: \.bundleID) { preset in
                                 Button(preset.name) {
                                     coordinator.addExcludedBundleID(preset.bundleID)
@@ -41,18 +41,18 @@ struct UtilitiesAndExclusionsView: View {
 
                         Divider()
 
-                        Button("手动输入应用标识…") {
+                        Button("Enter Bundle ID Manually…") {
                             showManualBundleIDEntry.toggle()
                         }
                     } label: {
-                        Label("添加应用", systemImage: "plus")
+                        Label("Add App", systemImage: "plus")
                     }
                     .fixedSize()
 
                     if let current = coordinator.frontmostApp,
                        current.isRegularApp,
                        current.bundleIdentifier != Bundle.main.bundleIdentifier {
-                        Button("加入「\(current.name)」") {
+                        Button(String(localized: "Add \"\(current.name)\"")) {
                             coordinator.addExcludedBundleID(current.bundleIdentifier)
                         }
                         .disabled(coordinator.configuration.excludedBundleIDs.contains(current.bundleIdentifier))
@@ -63,9 +63,9 @@ struct UtilitiesAndExclusionsView: View {
 
                 if showManualBundleIDEntry {
                     HStack(spacing: 8) {
-                        TextField("例如 com.adobe.Photoshop", text: $customBundleID)
+                        TextField("e.g. com.adobe.Photoshop", text: $customBundleID)
                             .textFieldStyle(.roundedBorder)
-                        Button("添加") {
+                        Button("Add") {
                             coordinator.addExcludedBundleID(customBundleID)
                             customBundleID = ""
                             showManualBundleIDEntry = false
@@ -75,7 +75,7 @@ struct UtilitiesAndExclusionsView: View {
                 }
 
                 if coordinator.configuration.excludedBundleIDs.isEmpty {
-                    Text("暂未排除任何应用，边缘手势在所有软件内均保持开启。")
+                    Text("No excluded apps yet. Edge gestures stay active in all apps.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 } else {
@@ -109,36 +109,36 @@ struct UtilitiesAndExclusionsView: View {
                                     .contentShape(Rectangle())
                             }
                             .buttonStyle(.borderless)
-                            .accessibilityLabel("移除 \(coordinator.displayName(forExcludedBundleID: bundleID))")
+                            .accessibilityLabel(String(localized: "Remove \(coordinator.displayName(forExcludedBundleID: bundleID))"))
                         }
                     }
                 }
             } header: {
-                Text("在这些应用内自动暂停")
+                Text("Auto-Pause in These Apps")
             } footer: {
-                Text("切换到排除列表中的应用时，触边将自动暂停响应并在切回后立即恢复。")
+                Text("EdgePad pauses automatically when switching to an excluded app and resumes immediately when you leave it.")
             }
 
-            Section("轻工具") {
+            Section("Utilities") {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("防休眠")
+                        Text("Keep Awake")
                         if let expiry = coordinator.keepAwakeExpiryDate {
-                            Text("保持屏幕常亮至 \(expiry, style: .time)")
+                            Text("Keeping display awake until \(expiry, style: .time)")
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.teal)
                         } else if coordinator.isKeepAwakeActive {
-                            Text("持续保持屏幕唤醒")
+                            Text("Keeping display awake indefinitely")
                                 .font(.caption)
                                 .foregroundStyle(.teal)
                         } else {
-                            Text("临时阻止 Mac 息屏，也可在顶部菜单栏随时切换")
+                            Text("Temporarily prevent display sleep; also toggleable from the menu bar.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     Spacer()
-                    Menu(coordinator.isKeepAwakeActive ? "已开启" : "开启") {
+                    Menu(coordinator.isKeepAwakeActive ? String(localized: "Active") : String(localized: "Turn On")) {
                         ForEach(KeepAwakeDuration.allCases) { preset in
                             Button(preset.localizedTitle) {
                                 coordinator.activateKeepAwake(duration: preset)
@@ -146,7 +146,7 @@ struct UtilitiesAndExclusionsView: View {
                         }
                         if coordinator.isKeepAwakeActive {
                             Divider()
-                            Button("立即关闭", role: .destructive) {
+                            Button("Turn Off Now", role: .destructive) {
                                 coordinator.deactivateKeepAwake()
                             }
                         }
@@ -156,13 +156,17 @@ struct UtilitiesAndExclusionsView: View {
 
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("键鼠擦拭锁")
-                        Text("临时锁定键盘与触控板，支持连按 3 次 Esc 或 ⌘⌥Q 解锁。")
+                        Text("Clean Mode Lock")
+                        Text("Temporarily blocks keyboard and trackpad input. Press Esc 3× or ⌘⌥Q to unlock.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button(coordinator.isCleanModeActive ? "解锁 (\(coordinator.cleanModeRemainingSeconds)s)" : "锁定 60 秒") {
+                    Button(
+                        coordinator.isCleanModeActive
+                            ? String(localized: "Unlock (\(coordinator.cleanModeRemainingSeconds)s)")
+                            : String(localized: "Lock for 60s")
+                    ) {
                         if coordinator.isCleanModeActive {
                             coordinator.stopCleanMode(showHUD: true)
                         } else {
@@ -173,7 +177,7 @@ struct UtilitiesAndExclusionsView: View {
                 }
             }
 
-            Section("系统与状态") {
+            Section("System & Status") {
                 Toggle(
                     isOn: Binding(
                         get: { coordinator.isLoginItemEnabled },
@@ -181,11 +185,9 @@ struct UtilitiesAndExclusionsView: View {
                     )
                 ) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("登录 macOS 时静默启动")
-                        if coordinator.loginItemStatusDescription != "已开启",
-                           coordinator.loginItemStatusDescription != "未开启",
-                           !coordinator.loginItemStatusDescription.isEmpty {
-                            Text(coordinator.loginItemStatusDescription)
+                        Text("Launch Silently at Login")
+                        if let warning = coordinator.loginItemStatusWarning {
+                            Text(warning)
                                 .font(.caption)
                                 .foregroundStyle(.orange)
                         }
@@ -193,9 +195,9 @@ struct UtilitiesAndExclusionsView: View {
                 }
 
                 HStack {
-                    Text("设备识别与触发记录")
+                    Text("Hardware & Gesture Diagnostics")
                     Spacer()
-                    Button("查看详情…") {
+                    Button("Inspect…") {
                         showDiagnosticsSheet = true
                     }
                     .buttonStyle(.bordered)

@@ -46,11 +46,12 @@ final class EdgePadCoordinator {
     // Live hardware & permission telemetry
     private(set) var detectedTrackpads: [TrackpadSurfaceDescriptor] = []
     private(set) var ignoredSensors: [TrackpadSurfaceDescriptor] = []
-    private(set) var monitorStatusMessage: String = "正在初始化…"
+    private(set) var monitorStatusMessage: String = String(localized: "Initializing…")
     private(set) var isAccessibilityGranted: Bool = false
     private(set) var isEventTapActive: Bool = false
     private(set) var isLoginItemEnabled: Bool = false
     private(set) var loginItemStatusDescription: String = ""
+    private(set) var loginItemStatusWarning: String? = nil
 
     // Live touch visualizer state
     private(set) var liveTouches: [TouchSample] = []
@@ -65,8 +66,8 @@ final class EdgePadCoordinator {
     private(set) var keepAwakeExpiryDate: Date?
     private(set) var isCleanModeActive: Bool = false
     private(set) var cleanModeRemainingSeconds: Int = 0
-    private(set) var audioStatus = AudioStatusSnapshot(deviceName: "检测中", volume: 0.5, isMuted: false, isControllable: false)
-    private(set) var brightnessStatus = BrightnessStatusSnapshot(brightness: 0.5, backendDescription: "检测中", isHardwareReadable: false)
+    private(set) var audioStatus = AudioStatusSnapshot(deviceName: String(localized: "Detecting…"), volume: 0.5, isMuted: false, isControllable: false)
+    private(set) var brightnessStatus = BrightnessStatusSnapshot(brightness: 0.5, backendDescription: String(localized: "Detecting…"), isHardwareReadable: false)
     private(set) var recentEvents: [GestureLogEntry] = []
     private(set) var hasCompletedInitialSetup: Bool = false
 
@@ -249,7 +250,7 @@ final class EdgePadCoordinator {
         refreshAccessibilityAndArmTap()
         startPermissionWatcherIfNeeded()
         refreshSystemSnapshots()
-        appendLog(title: "引擎已就绪", detail: monitorStatusMessage, symbolName: "checkmark.circle.fill")
+        appendLog(title: String(localized: "Engine Ready"), detail: monitorStatusMessage, symbolName: "checkmark.circle.fill")
     }
 
     func stop() {
@@ -297,13 +298,13 @@ final class EdgePadCoordinator {
         do {
             try LoginItemController.setEnabled(enabled)
             appendLog(
-                title: enabled ? "已开启开机自启" : "已关闭开机自启",
+                title: enabled ? String(localized: "Launch at Login Enabled") : String(localized: "Launch at Login Disabled"),
                 detail: "SMAppService.mainApp",
                 symbolName: "power.circle.fill"
             )
         } catch {
             appendLog(
-                title: "登录项设置失败",
+                title: String(localized: "Login Item Error"),
                 detail: error.localizedDescription,
                 symbolName: "exclamationmark.triangle.fill"
             )
@@ -313,7 +314,7 @@ final class EdgePadCoordinator {
 
     func resetConfigurationToDefaults() {
         configuration = .default
-        appendLog(title: "已恢复默认预设", detail: "左亮度 · 右音量 · 左上双击播放 · 右上双击静音", symbolName: "arrow.counterclockwise")
+        appendLog(title: String(localized: "Defaults Restored"), detail: String(localized: "Left Brightness · Right Volume · Top-Left Play/Pause · Top-Right Mute"), symbolName: "arrow.counterclockwise")
     }
 
     func addExcludedBundleID(_ bundleID: String) {
@@ -330,22 +331,22 @@ final class EdgePadCoordinator {
         keepAwakeController.activate(duration: duration)
         showBadgeHUD(
             symbolName: "cup.and.saucer.fill",
-            title: "防休眠已开启",
+            title: String(localized: "Keep Awake Enabled"),
             subtitle: duration.localizedTitle,
             accentColorName: "teal"
         )
-        appendLog(title: "开启防休眠", detail: duration.localizedTitle, symbolName: "cup.and.saucer.fill")
+        appendLog(title: String(localized: "Keep Awake Enabled"), detail: duration.localizedTitle, symbolName: "cup.and.saucer.fill")
     }
 
     func deactivateKeepAwake() {
         keepAwakeController.deactivate(notify: true)
         showBadgeHUD(
             symbolName: "moon.zzz.fill",
-            title: "防休眠已关闭",
-            subtitle: "恢复系统正常休眠",
+            title: String(localized: "Keep Awake Off"),
+            subtitle: String(localized: "Normal display sleep restored"),
             accentColorName: "accent"
         )
-        appendLog(title: "关闭防休眠", detail: "已释放 IOPMAssertion", symbolName: "moon.zzz.fill")
+        appendLog(title: String(localized: "Keep Awake Off"), detail: "IOPMAssertion released", symbolName: "moon.zzz.fill")
     }
 
     func toggleKeepAwake() {
@@ -363,8 +364,8 @@ final class EdgePadCoordinator {
             isEventTapActive = false
             showBadgeHUD(
                 symbolName: "lock.shield",
-                title: "需先授予辅助功能权限",
-                subtitle: "拦截器未挂载，已拒绝假锁定",
+                title: String(localized: "Accessibility Required"),
+                subtitle: String(localized: "Event tap inactive; lock aborted safely"),
                 accentColorName: "red"
             )
             requestAccessibilityPermission()
@@ -376,7 +377,7 @@ final class EdgePadCoordinator {
         runtimeBridge?.setCleanModeActive(true)
         tap.setCleanModeActive(true, durationSeconds: Double(clampedDuration))
         cleanModeOverlay.show(remainingSeconds: clampedDuration)
-        appendLog(title: "启用键鼠擦拭锁", detail: "\(clampedDuration) 秒安全自动解锁", symbolName: "keyboard.badge.ellipsis")
+        appendLog(title: String(localized: "Clean Mode Enabled"), detail: String(localized: "Auto-unlocks in \(clampedDuration)s"), symbolName: "keyboard.badge.ellipsis")
 
         cleanModeTimerTask?.cancel()
         cleanModeTimerTask = Task { [weak self] in
@@ -404,11 +405,11 @@ final class EdgePadCoordinator {
         if showHUD {
             showBadgeHUD(
                 symbolName: "lock.open.fill",
-                title: "擦拭锁已解除",
-                subtitle: "键盘与触控板恢复响应",
+                title: String(localized: "Clean Mode Unlocked"),
+                subtitle: String(localized: "Keyboard and trackpad input restored"),
                 accentColorName: "teal"
             )
-            appendLog(title: "解除键鼠擦拭锁", detail: "恢复正常输入", symbolName: "lock.open.fill")
+            appendLog(title: String(localized: "Clean Mode Unlocked"), detail: String(localized: "Normal input restored"), symbolName: "lock.open.fill")
         }
     }
 
@@ -419,7 +420,7 @@ final class EdgePadCoordinator {
         hudController.show(
             HUDPayload(
                 symbolName: volumeSymbol(for: vol, isMuted: snap.isMuted),
-                title: "系统音量",
+                title: String(localized: "System Volume"),
                 accentColorName: "accent",
                 style: .meter(value: vol, isMuted: snap.isMuted)
             ),
@@ -434,7 +435,7 @@ final class EdgePadCoordinator {
         hudController.show(
             HUDPayload(
                 symbolName: value < 0.35 ? "sun.min.fill" : "sun.max.fill",
-                title: "屏幕亮度",
+                title: String(localized: "Display Brightness"),
                 accentColorName: "amber",
                 style: .meter(value: value, isMuted: false)
             ),
@@ -474,7 +475,7 @@ final class EdgePadCoordinator {
                         hudController.show(
                             HUDPayload(
                                 symbolName: volumeSymbol(for: Double(snap.volume), isMuted: snap.isMuted),
-                                title: "系统音量",
+                                title: String(localized: "System Volume"),
                                 accentColorName: "accent",
                                 style: .meter(value: Double(snap.volume), isMuted: snap.isMuted)
                             ),
@@ -484,7 +485,7 @@ final class EdgePadCoordinator {
                 } else if configuration.showFloatingHUD {
                     showBadgeHUD(
                         symbolName: delta >= 0 ? "speaker.plus.fill" : "speaker.minus.fill",
-                        title: "系统音量（步进）",
+                        title: String(localized: "System Volume (Stepped)"),
                         subtitle: snap.deviceName,
                         accentColorName: "accent"
                     )
@@ -497,7 +498,7 @@ final class EdgePadCoordinator {
                     hudController.show(
                         HUDPayload(
                             symbolName: snap.brightness < 0.35 ? "sun.min.fill" : "sun.max.fill",
-                            title: "屏幕亮度",
+                            title: String(localized: "Display Brightness"),
                             accentColorName: "amber",
                             style: .meter(value: Double(snap.brightness), isMuted: false)
                         ),
@@ -516,16 +517,16 @@ final class EdgePadCoordinator {
             let detail: String
             switch action {
             case .volume:
-                detail = "当前音量 \(Int((audioStatus.volume * 100).rounded()))%"
+                detail = String(localized: "Volume \(Int((audioStatus.volume * 100).rounded()))%")
             case .brightness:
-                detail = "当前亮度 \(Int((brightnessStatus.brightness * 100).rounded()))%"
+                detail = String(localized: "Brightness \(Int((brightnessStatus.brightness * 100).rounded()))%")
             case .scroll:
-                detail = "精细滚动结束"
+                detail = String(localized: "Precision scroll ended")
             case .disabled:
                 detail = ""
             }
             if !detail.isEmpty {
-                appendLog(title: "\(side.localizedTitle)滑动 · \(action.localizedTitle)", detail: detail, symbolName: action.symbolName)
+                appendLog(title: "\(side.localizedTitle) · \(action.localizedTitle)", detail: detail, symbolName: action.symbolName)
             }
 
         case .cornerTriggered(let corner, let action):
@@ -535,7 +536,7 @@ final class EdgePadCoordinator {
         case .threeFingerMiddleClick:
             performActionHaptic()
             MediaKeyDispatcher.postMiddleClickAtCurrentCursor()
-            appendLog(title: "三指点按", detail: "已发送鼠标中键点击", symbolName: "computermouse.fill")
+            appendLog(title: String(localized: "3-Finger Tap"), detail: String(localized: "Middle-click dispatched"), symbolName: "computermouse.fill")
         }
     }
 
@@ -545,8 +546,8 @@ final class EdgePadCoordinator {
             break
         case .playPause:
             MediaKeyDispatcher.postMediaKey(.playPause)
-            showBadgeHUD(symbolName: "playpause.fill", title: "播放 / 暂停", subtitle: corner.localizedTitle, accentColorName: "accent")
-            appendLog(title: "\(corner.localizedTitle)触发", detail: "播放 / 暂停", symbolName: "playpause.fill")
+            showBadgeHUD(symbolName: "playpause.fill", title: String(localized: "Play / Pause"), subtitle: corner.localizedTitle, accentColorName: "accent")
+            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: String(localized: "Play / Pause"), symbolName: "playpause.fill")
         case .toggleMute:
             let snap = audioController.toggleMute()
             audioStatus = snap
@@ -554,22 +555,22 @@ final class EdgePadCoordinator {
                 hudController.show(
                     HUDPayload(
                         symbolName: volumeSymbol(for: Double(snap.volume), isMuted: snap.isMuted),
-                        title: snap.isMuted ? "已静音" : "取消静音",
+                        title: snap.isMuted ? String(localized: "Muted") : String(localized: "Unmuted"),
                         accentColorName: snap.isMuted ? "red" : "accent",
                         style: .meter(value: Double(snap.volume), isMuted: snap.isMuted)
                     ),
                     autoHideAfter: configuration.hudAutoHideDelay
                 )
             }
-            appendLog(title: "\(corner.localizedTitle)触发", detail: snap.isMuted ? "已静音" : "已恢复声音", symbolName: "speaker.slash.fill")
+            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: snap.isMuted ? String(localized: "Muted") : String(localized: "Audio restored"), symbolName: "speaker.slash.fill")
         case .nextTrack:
             MediaKeyDispatcher.postMediaKey(.nextTrack)
-            showBadgeHUD(symbolName: "forward.end.fill", title: "下一曲", subtitle: corner.localizedTitle, accentColorName: "accent")
-            appendLog(title: "\(corner.localizedTitle)触发", detail: "下一曲", symbolName: "forward.end.fill")
+            showBadgeHUD(symbolName: "forward.end.fill", title: String(localized: "Next Track"), subtitle: corner.localizedTitle, accentColorName: "accent")
+            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: String(localized: "Next Track"), symbolName: "forward.end.fill")
         case .previousTrack:
             MediaKeyDispatcher.postMediaKey(.previousTrack)
-            showBadgeHUD(symbolName: "backward.end.fill", title: "上一曲", subtitle: corner.localizedTitle, accentColorName: "accent")
-            appendLog(title: "\(corner.localizedTitle)触发", detail: "上一曲", symbolName: "backward.end.fill")
+            showBadgeHUD(symbolName: "backward.end.fill", title: String(localized: "Previous Track"), subtitle: corner.localizedTitle, accentColorName: "accent")
+            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: String(localized: "Previous Track"), symbolName: "backward.end.fill")
         case .toggleKeepAwake:
             toggleKeepAwake()
         case .startCleanMode:
@@ -581,14 +582,14 @@ final class EdgePadCoordinator {
                 hudController.show(
                     HUDPayload(
                         symbolName: snap.brightness <= 0.12 ? "moon.stars.fill" : "sun.max.fill",
-                        title: snap.brightness <= 0.12 ? "已快速调暗" : "已恢复亮度",
+                        title: snap.brightness <= 0.12 ? String(localized: "Screen Dimmed") : String(localized: "Brightness Restored"),
                         accentColorName: "amber",
                         style: .meter(value: Double(snap.brightness), isMuted: false)
                     ),
                     autoHideAfter: configuration.hudAutoHideDelay
                 )
             }
-            appendLog(title: "\(corner.localizedTitle)触发", detail: "亮度 \(Int((snap.brightness * 100).rounded()))%", symbolName: "moon.stars.fill")
+            appendLog(title: String(localized: "\(corner.localizedTitle) Triggered"), detail: String(localized: "Brightness \(Int((snap.brightness * 100).rounded()))%"), symbolName: "moon.stars.fill")
         }
     }
 
@@ -646,7 +647,7 @@ final class EdgePadCoordinator {
                 let granted = CursorFreezeEventTap.isAccessibilityGranted
                 if granted {
                     self.refreshAccessibilityAndArmTap()
-                    self.appendLog(title: "辅助功能已授权", detail: "光标防抖拦截与擦拭锁已激活", symbolName: "checkmark.shield.fill")
+                    self.appendLog(title: String(localized: "Accessibility Granted"), detail: String(localized: "Cursor freeze and Clean Mode are now active"), symbolName: "checkmark.shield.fill")
                     self.permissionPollTask = nil
                     return
                 }
@@ -673,6 +674,7 @@ final class EdgePadCoordinator {
     private func refreshLoginItemState() {
         isLoginItemEnabled = LoginItemController.isEnabled
         loginItemStatusDescription = LoginItemController.statusDescription
+        loginItemStatusWarning = LoginItemController.statusWarning
     }
 
     private func appendLog(title: String, detail: String, symbolName: String) {

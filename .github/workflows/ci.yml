@@ -51,3 +51,25 @@ jobs:
             exit 1
           fi
           echo "Hygiene & privacy check passed."
+
+      - name: Verify 8-language xcstrings catalog parity (100% coverage)
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          LANGS = {"en", "zh-Hans", "zh-Hant", "ja", "ko", "de", "fr", "es"}
+          for p in [
+              Path("Packages/EdgePadCore/Sources/EdgePadCore/Resources/Localizable.xcstrings"),
+              Path("Sources/Resources/Localizable.xcstrings"),
+              Path("Sources/Resources/InfoPlist.xcstrings"),
+          ]:
+              data = json.loads(p.read_text(encoding="utf-8"))
+              assert data.get("sourceLanguage") == "en", f"sourceLanguage must be en in {p}"
+              assert data["strings"], f"Empty catalog: {p}"
+              for key, entry in data["strings"].items():
+                  locs = entry.get("localizations", {})
+                  assert set(locs.keys()) == LANGS, f"Missing locales for {p}:{key}: {LANGS - set(locs.keys())}"
+                  for lang, unit in locs.items():
+                      assert unit["stringUnit"]["value"].strip(), f"Empty value for {p}:{key}:{lang}"
+              print(f"OK: {p} ({len(data['strings'])} keys x 8 languages)")
+          PY

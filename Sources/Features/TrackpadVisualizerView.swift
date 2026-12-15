@@ -126,13 +126,13 @@ struct TrackpadVisualizerView: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(phaseColor)
                 Spacer()
-                Text("触点 \(liveTouches.count)")
+                Text("Touches \(liveTouches.count)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("实时触控板试滑预览，当前状态：\(currentPhase.localizedLabel)")
+        .accessibilityLabel(String(localized: "Live trackpad visualizer, current state: \(currentPhase.localizedLabel)"))
     }
 
     @ViewBuilder
@@ -163,8 +163,8 @@ struct TrackpadVisualizerView: View {
                 content
             }
             .buttonStyle(.plain)
-            .help("点按预览\(action.localizedTitle)悬浮提示")
-            .accessibilityLabel("预览\(side.localizedTitle)\(action.localizedTitle)提示")
+            .help(String(localized: "Click to preview \(action.localizedTitle) HUD"))
+            .accessibilityLabel(String(localized: "Preview \(side.localizedTitle) \(action.localizedTitle) HUD"))
         } else {
             content
         }
@@ -196,7 +196,7 @@ struct TrackpadVisualizerView: View {
                     Image(systemName: binding.action.symbolName)
                         .font(.caption.weight(.semibold))
                     if !compact {
-                        Text(binding.trigger == .doubleTap ? "双击" : "单击")
+                        Text(binding.trigger == .doubleTap ? String(localized: "2× Tap") : String(localized: "1× Tap"))
                             .font(.caption2.weight(.semibold))
                     }
                 }
@@ -210,17 +210,17 @@ struct TrackpadVisualizerView: View {
     private var liveHintText: String {
         switch currentPhase {
         case .edgeActive(let side, _, let action):
-            return "正在\(side.localizedTitle)调节\(action.localizedTitle)"
+            return String(localized: "Adjusting \(action.localizedTitle) on \(side.localizedTitle)")
         case .edgeArmed(let side, _):
-            return "已贴靠\(side.localizedTitle)，上下滑动试一试"
+            return String(localized: "Resting on \(side.localizedTitle) — slide up or down")
         case .cornerCandidate(let corner, _):
-            return "已命中\(corner.localizedTitle)"
+            return String(localized: "\(corner.localizedTitle) touched")
         case .threeFingerCandidate:
-            return "三指轻点识别中"
+            return String(localized: "Detecting 3-finger tap")
         case .disarmed:
-            return "正常光标移动（已放行）"
+            return String(localized: "Normal cursor movement (passed through)")
         case .idle:
-            return "在触控板左缘上下滑调亮度，右缘调音量"
+            return String(localized: "Slide the left edge for brightness, right edge for volume")
         }
     }
 
@@ -254,9 +254,9 @@ struct TrackpadVisualizerView: View {
 
     private func shortLabel(for action: EdgeSlideAction) -> String {
         switch action {
-        case .brightness: return "亮度"
-        case .volume: return "音量"
-        case .scroll: return "滚动"
+        case .brightness: return String(localized: "Bright")
+        case .volume: return String(localized: "Vol")
+        case .scroll: return String(localized: "Scroll")
         case .disabled: return ""
         }
     }

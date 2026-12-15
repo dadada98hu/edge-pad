@@ -10,9 +10,14 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B%20(macOS%2026%2B%20Liquid%20Glass)-0ea5e9?style=flat-square)](#构建与安装)
 [![Swift 6](https://img.shields.io/badge/Swift-6%20严格并发-f97316?style=flat-square)](Packages/EdgePadCore/Package.swift)
+[![8 Languages](https://img.shields.io/badge/原生多语言-世界%208%20大语言-8b5cf6?style=flat-square)](Sources/Resources/Localizable.xcstrings)
 [![Zero Dependencies](https://img.shields.io/badge/第三方依赖-0-22c55e?style=flat-square)](#系统架构)
 
 [English](README.md) · [简体中文](README.zh-CN.md)
+
+<br />
+
+<img src="docs/assets/hero-preview.png" width="100%" alt="EdgePad v1.1 控制中心与悬浮胶囊 HUD" />
 
 </div>
 
@@ -62,12 +67,20 @@
 
 ## 构建与安装
 
-### 环境要求
-- **macOS 15.0+**（macOS 26+ 自动启用原生 Liquid Glass 胶囊）
-- **Xcode 16.2+ / Swift 6.0+**
-- 可选：`brew install xcodegen`（修改 `project.yml` 时需要）
+### 方式一：Homebrew Cask 一行安装（推荐 · Apple Silicon · macOS 15.0+）
 
-### 从源码一键构建（无需付费 Apple 开发者账号）
+```bash
+brew install --cask dadada98hu/tap/edge-pad
+```
+
+开源预编译包采用 **Ad-hoc 签名**（不含个人开发者身份公证），若首次打开触发 Gatekeeper 提示，运行一次解除隔离属性即可：
+```bash
+xattr -dr com.apple.quarantine /Applications/EdgePad.app
+```
+
+### 方式二：从源码一键构建（无需付费 Apple 开发者账号）
+
+需要 **macOS 15.0+**（macOS 26+ 自动启用原生 Liquid Glass 胶囊）与 **Xcode 16.2+ / Swift 6.0+**。
 
 ```bash
 git clone https://github.com/dadada98hu/edge-pad.git
@@ -86,14 +99,14 @@ cd edge-pad
 DEVELOPMENT_TEAM=你的TEAM_ID ./scripts/build_mac_app.sh --install --launch
 ```
 
-### 使用预编译压缩包（GitHub Releases）
-从 [Releases](https://github.com/dadada98hu/edge-pad/releases) 下载 `EdgePad-v*.zip` 后：
-1. 解压并将 `EdgePad.app` 拖入 `/Applications/`。
-2. 开源预编译包采用 Ad-hoc 签名（未绑定个人身份公证），首次打开前在终端执行一次去除隔离属性：
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/EdgePad.app
-   ```
-3. 启动后在 **系统设置 → 隐私与安全性 → 辅助功能** 中授权 EdgePad，即可完整启用边缘滑动光标防抖、三指中键与键鼠擦拭锁。
+### 方式三：直接下载预编译压缩包
+从 [Releases](https://github.com/dadada98hu/edge-pad/releases) 下载 `EdgePad-v*.zip`，解压并将 `EdgePad.app` 拖入 `/Applications/`，运行一次 `xattr -dr com.apple.quarantine /Applications/EdgePad.app`，启动后在 **系统设置 → 隐私与安全性 → 辅助功能** 中授权即可。
+
+---
+
+## 全球 8 大语言原生适配
+
+完整内置 Apple `.xcstrings` 字符串目录，原生支持 **English / 简体中文 / 繁體中文 / 日本語 / 한국어 / Deutsch / Français / Español**（共 207 条键值 × 8 语 = 1,656 条目，CI 自动校验零漏译），自动跟随 macOS 系统语言切换。
 
 ---
 

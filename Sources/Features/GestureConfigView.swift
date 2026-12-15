@@ -14,10 +14,10 @@ struct GestureConfigView: View {
                             .font(.callout.weight(.medium))
                             .foregroundStyle(statusSummaryColor)
                         Spacer()
-                        Toggle("启用触控板边缘手势", isOn: $coordinator.configuration.isEnabled)
+                        Toggle("Enable Trackpad Edge Gestures", isOn: $coordinator.configuration.isEnabled)
                             .toggleStyle(.switch)
                             .labelsHidden()
-                            .accessibilityLabel("启用触控板边缘手势")
+                            .accessibilityLabel("Enable Trackpad Edge Gestures")
                     }
 
                     TrackpadVisualizerView(
@@ -46,14 +46,14 @@ struct GestureConfigView: View {
                             .foregroundStyle(.orange)
                             .frame(width: 24)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("开启「辅助功能」防止滑动时光标乱飘")
+                            Text("Enable Accessibility to prevent cursor jitter")
                                 .font(.callout.weight(.medium))
-                            Text("授权后可在边缘滑动时定住鼠标指针，并支持键鼠擦拭锁。")
+                            Text("Freezes the pointer during edge slides and enables Clean Mode lock.")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 8)
-                        Button("前往授权") {
+                        Button("Grant Access") {
                             coordinator.requestAccessibilityPermission()
                         }
                         .buttonStyle(.borderedProminent)
@@ -63,84 +63,84 @@ struct GestureConfigView: View {
                 }
             }
 
-            Section("边缘与角落") {
-                Picker("左边缘上下滑", selection: $coordinator.configuration.leftEdge.action) {
+            Section("Edges & Corners") {
+                Picker("Left Edge Slide", selection: $coordinator.configuration.leftEdge.action) {
                     ForEach(EdgeSlideAction.allCases) { action in
                         Label(action.localizedTitle, systemImage: action.symbolName).tag(action)
                     }
                 }
 
-                Picker("右边缘上下滑", selection: $coordinator.configuration.rightEdge.action) {
+                Picker("Right Edge Slide", selection: $coordinator.configuration.rightEdge.action) {
                     ForEach(EdgeSlideAction.allCases) { action in
                         Label(action.localizedTitle, systemImage: action.symbolName).tag(action)
                     }
                 }
 
-                cornerConfigRow(title: "左上角", binding: $coordinator.configuration.topLeftCorner)
-                cornerConfigRow(title: "右上角", binding: $coordinator.configuration.topRightCorner)
+                cornerConfigRow(title: String(localized: "Top Left"), binding: $coordinator.configuration.topLeftCorner)
+                cornerConfigRow(title: String(localized: "Top Right"), binding: $coordinator.configuration.topRightCorner)
 
-                Toggle("三指轻点模拟鼠标中键", isOn: $coordinator.configuration.threeFingerMiddleClickEnabled)
+                Toggle("3-Finger Tap for Middle Click", isOn: $coordinator.configuration.threeFingerMiddleClickEnabled)
             }
 
             Section {
-                DisclosureGroup("微调手感与高级选项", isExpanded: $showAdvancedTuning) {
-                    cornerConfigRow(title: "左下角", binding: $coordinator.configuration.bottomLeftCorner)
-                    cornerConfigRow(title: "右下角", binding: $coordinator.configuration.bottomRightCorner)
+                DisclosureGroup("Fine-Tuning & Advanced Options", isExpanded: $showAdvancedTuning) {
+                    cornerConfigRow(title: String(localized: "Bottom Left"), binding: $coordinator.configuration.bottomLeftCorner)
+                    cornerConfigRow(title: String(localized: "Bottom Right"), binding: $coordinator.configuration.bottomRightCorner)
 
                     if coordinator.configuration.leftEdge.action != .disabled {
-                        edgeAdvancedRows(title: "左边缘", binding: $coordinator.configuration.leftEdge)
+                        edgeAdvancedRows(title: String(localized: "Left Edge"), binding: $coordinator.configuration.leftEdge)
                     }
                     if coordinator.configuration.rightEdge.action != .disabled {
-                        edgeAdvancedRows(title: "右边缘", binding: $coordinator.configuration.rightEdge)
+                        edgeAdvancedRows(title: String(localized: "Right Edge"), binding: $coordinator.configuration.rightEdge)
                     }
 
                     sliderRow(
-                        title: "边缘感应宽度",
+                        title: String(localized: "Edge Zone Width"),
                         value: $coordinator.configuration.edgeZoneWidth,
                         range: 0.06...0.20,
                         formatted: coordinator.configuration.edgeZoneWidth.formatted(.percent.precision(.fractionLength(0)))
                     )
                     sliderRow(
-                        title: "角落区域宽度",
+                        title: String(localized: "Corner Zone Width"),
                         value: $coordinator.configuration.cornerWidth,
                         range: 0.10...0.24,
                         formatted: coordinator.configuration.cornerWidth.formatted(.percent.precision(.fractionLength(0)))
                     )
                     sliderRow(
-                        title: "角落区域高度",
+                        title: String(localized: "Corner Zone Height"),
                         value: $coordinator.configuration.cornerHeight,
                         range: 0.14...0.30,
                         formatted: coordinator.configuration.cornerHeight.formatted(.percent.precision(.fractionLength(0)))
                     )
                     sliderRow(
-                        title: "滑动起手防误触阈值",
+                        title: String(localized: "Activation Deadzone"),
                         value: $coordinator.configuration.activationDeadzone,
                         range: 0.012...0.060,
                         formatted: coordinator.configuration.activationDeadzone.formatted(.percent.precision(.fractionLength(1)))
                     )
                     sliderRow(
-                        title: "手掌误触面积过滤",
+                        title: String(localized: "Palm Rejection Threshold"),
                         value: $coordinator.configuration.maxPalmSize,
                         range: 1.5...5.0,
                         formatted: coordinator.configuration.maxPalmSize.formatted(.number.precision(.fractionLength(1)))
                     )
 
-                    Toggle("边缘滑动时定住鼠标指针", isOn: $coordinator.configuration.freezeCursorDuringEdgeSlide)
-                    Toggle("触控板细腻刻度触感", isOn: $coordinator.configuration.hapticFeedbackEnabled)
-                    Toggle("显示顶部悬浮胶囊提示", isOn: $coordinator.configuration.showFloatingHUD)
+                    Toggle("Freeze Pointer During Edge Slide", isOn: $coordinator.configuration.freezeCursorDuringEdgeSlide)
+                    Toggle("Subtle Haptic Detents", isOn: $coordinator.configuration.hapticFeedbackEnabled)
+                    Toggle("Show Floating Pill HUD", isOn: $coordinator.configuration.showFloatingHUD)
 
                     if coordinator.configuration.showFloatingHUD {
                         sliderRow(
-                            title: "浮层停留时长",
+                            title: String(localized: "HUD Display Duration"),
                             value: $coordinator.configuration.hudAutoHideDelay,
                             range: 0.5...3.0,
-                            formatted: "\(coordinator.configuration.hudAutoHideDelay.formatted(.number.precision(.fractionLength(1)))) 秒"
+                            formatted: String(localized: "\(coordinator.configuration.hudAutoHideDelay.formatted(.number.precision(.fractionLength(1))))s")
                         )
                     }
 
                     HStack {
                         Spacer()
-                        Button("恢复默认设置", role: .destructive) {
+                        Button("Reset to Defaults", role: .destructive) {
                             coordinator.resetConfigurationToDefaults()
                         }
                         .controlSize(.small)
@@ -148,7 +148,7 @@ struct GestureConfigView: View {
                     .padding(.top, 4)
                 }
             } footer: {
-                Text("系统默认参数已适配常见使用习惯；需要调整角落、灵敏度或防误触边界时可展开微调。")
+                Text("Defaults are tuned for everyday use. Expand above to adjust corner actions, sensitivity, or anti-misfire thresholds.")
             }
         }
         .formStyle(.grouped)
@@ -158,15 +158,15 @@ struct GestureConfigView: View {
 
     private var statusSummaryText: String {
         if !coordinator.configuration.isEnabled {
-            return "全局边缘手势已暂停"
+            return String(localized: "Edge gestures paused globally")
         }
         if coordinator.isPausedByExcludedApp, let app = coordinator.frontmostApp {
-            return "当前为「\(app.name)」，已自动让权"
+            return String(localized: "Auto-paused while using \(app.name)")
         }
         if coordinator.detectedTrackpads.isEmpty {
             return coordinator.monitorStatusMessage
         }
-        return "触控板手势运行中 · 可直接在触控板边缘试滑"
+        return String(localized: "Trackpad gestures active · Try sliding along either edge")
     }
 
     private var statusSummaryColor: Color {
@@ -179,12 +179,12 @@ struct GestureConfigView: View {
     @ViewBuilder
     private func edgeAdvancedRows(title: String, binding: Binding<EdgeBinding>) -> some View {
         sliderRow(
-            title: "\(title)灵敏度",
+            title: String(localized: "\(title) Sensitivity"),
             value: binding.sensitivity,
             range: 0.4...3.0,
             formatted: "\(binding.wrappedValue.sensitivity.formatted(.number.precision(.fractionLength(2))))×"
         )
-        Toggle("\(title)反转滑动方向", isOn: binding.inverted)
+        Toggle(String(localized: "Invert \(title) Direction"), isOn: binding.inverted)
     }
 
     @ViewBuilder
@@ -192,7 +192,7 @@ struct GestureConfigView: View {
         HStack(spacing: 8) {
             Text(title)
             Spacer()
-            Picker("触发方式", selection: binding.trigger) {
+            Picker("Trigger", selection: binding.trigger) {
                 ForEach(CornerTriggerMode.allCases) { mode in
                     Text(mode.localizedTitle).tag(mode)
                 }
@@ -200,7 +200,7 @@ struct GestureConfigView: View {
             .labelsHidden()
             .fixedSize()
 
-            Picker("执行动作", selection: binding.action) {
+            Picker("Action", selection: binding.action) {
                 ForEach(CornerAction.allCases) { action in
                     Text(action.localizedTitle).tag(action)
                 }

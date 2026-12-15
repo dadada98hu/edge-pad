@@ -10,9 +10,14 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B%20(Liquid%20Glass%20on%2026%2B)-0ea5e9?style=flat-square)](#build--install)
 [![Swift 6](https://img.shields.io/badge/Swift-6%20Strict%20Concurrency-f97316?style=flat-square)](Packages/EdgePadCore/Package.swift)
+[![8 Languages](https://img.shields.io/badge/Languages-8%20(EN%20%7C%20ZH%20%7C%20JA%20%7C%20KO%20%7C%20DE%20%7C%20FR%20%7C%20ES)-8b5cf6?style=flat-square)](Sources/Resources/Localizable.xcstrings)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-Zero-22c55e?style=flat-square)](#architecture)
 
 [English](README.md) · [简体中文](README.zh-CN.md)
+
+<br />
+
+<img src="docs/assets/hero-preview.png" width="100%" alt="EdgePad v1.1 Control Center & Floating Pill HUD" />
 
 </div>
 
@@ -77,12 +82,20 @@ flowchart LR
 
 ## Build & Install
 
-### Requirements
-- **macOS 15.0+** (macOS 26+ enables native Liquid Glass HUD)
-- **Xcode 16.2+ / Swift 6.0+**
-- Optional: `brew install xcodegen` (if editing `project.yml`)
+### Option 1: Homebrew Cask (Fastest · Apple Silicon · macOS 15.0+)
 
-### Quick Build from Source (No Paid Apple Developer Account Needed)
+```bash
+brew install --cask dadada98hu/tap/edge-pad
+```
+
+Because open-source releases are **ad-hoc signed** (not notarized with a personal Apple ID), if macOS Gatekeeper prompts on first launch, run once:
+```bash
+xattr -dr com.apple.quarantine /Applications/EdgePad.app
+```
+
+### Option 2: Build from Source (No Paid Apple Developer Account Needed)
+
+Requires **macOS 15.0+** (macOS 26+ enables native Liquid Glass HUD) and **Xcode 16.2+ / Swift 6.0+**.
 
 ```bash
 git clone https://github.com/dadada98hu/edge-pad.git
@@ -101,14 +114,14 @@ If you have your own Apple Developer Team ID and want to sign with it:
 DEVELOPMENT_TEAM=YOUR_TEAM_ID ./scripts/build_mac_app.sh --install --launch
 ```
 
-### Prebuilt Release Archive (Ad-hoc Signed)
-If you download `EdgePad-v*.zip` from [GitHub Releases](https://github.com/dadada98hu/edge-pad/releases):
-1. Unzip and move `EdgePad.app` to `/Applications/`.
-2. Because open-source builds are ad-hoc signed (not notarized with a personal Apple ID), clear the quarantine flag once:
-   ```bash
-   xattr -dr com.apple.quarantine /Applications/EdgePad.app
-   ```
-3. Launch `EdgePad.app` and grant **Accessibility** permission in **System Settings → Privacy & Security → Accessibility** so EdgePad can freeze pointer jitter during edge slides and support three-finger middle-click / Clean Mode.
+### Option 3: Prebuilt Release ZIP
+Download `EdgePad-v*.zip` from [GitHub Releases](https://github.com/dadada98hu/edge-pad/releases), drag `EdgePad.app` to `/Applications/`, clear quarantine (`xattr -dr com.apple.quarantine /Applications/EdgePad.app`), and grant **Accessibility** in **System Settings → Privacy & Security → Accessibility**.
+
+---
+
+## Global Localization (8 World Languages)
+
+EdgePad ships native Apple String Catalogs (`.xcstrings`) across **8 world languages** (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `de`, `fr`, `es`) with automated CI verification across all 207 localized strings (1,656 entries). macOS automatically selects your system language.
 
 ---
 

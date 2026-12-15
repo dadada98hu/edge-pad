@@ -94,7 +94,7 @@ final class SystemBrightnessController {
                 virtualBrightnessFallback = clamped
                 return BrightnessStatusSnapshot(
                     brightness: clamped,
-                    backendDescription: "DisplayServices · 内建屏连续调光",
+                    backendDescription: String(localized: "DisplayServices · Smooth Built-in"),
                     isHardwareReadable: true
                 )
             }
@@ -105,7 +105,7 @@ final class SystemBrightnessController {
             virtualBrightnessFallback = cbValue
             return BrightnessStatusSnapshot(
                 brightness: cbValue,
-                backendDescription: "CoreBrightness · 兜底通道",
+                backendDescription: String(localized: "CoreBrightness · Fallback"),
                 isHardwareReadable: true
             )
         }
@@ -113,7 +113,7 @@ final class SystemBrightnessController {
         // Tier 3: HID step fallback
         return BrightnessStatusSnapshot(
             brightness: virtualBrightnessFallback,
-            backendDescription: "HID 亮度键步进模式",
+            backendDescription: String(localized: "HID Brightness Keys (Stepped)"),
             isHardwareReadable: false
         )
     }
@@ -128,7 +128,7 @@ final class SystemBrightnessController {
                 virtualBrightnessFallback = clamped
                 return BrightnessStatusSnapshot(
                     brightness: clamped,
-                    backendDescription: "DisplayServices · 内建屏连续调光",
+                    backendDescription: String(localized: "DisplayServices · Smooth Built-in"),
                     isHardwareReadable: true
                 )
             }
@@ -138,7 +138,7 @@ final class SystemBrightnessController {
             virtualBrightnessFallback = clamped
             return BrightnessStatusSnapshot(
                 brightness: clamped,
-                backendDescription: "CoreBrightness · 兜底通道",
+                backendDescription: String(localized: "CoreBrightness · Fallback"),
                 isHardwareReadable: true
             )
         }
@@ -146,7 +146,7 @@ final class SystemBrightnessController {
         virtualBrightnessFallback = clamped
         return BrightnessStatusSnapshot(
             brightness: clamped,
-            backendDescription: "HID 亮度键步进模式",
+            backendDescription: String(localized: "HID Brightness Keys (Stepped)"),
             isHardwareReadable: false
         )
     }
@@ -174,7 +174,7 @@ final class SystemBrightnessController {
         virtualBrightnessFallback = next
         return BrightnessStatusSnapshot(
             brightness: next,
-            backendDescription: "HID 亮度键步进模式",
+            backendDescription: String(localized: "HID Brightness Keys (Stepped)"),
             isHardwareReadable: false
         )
     }

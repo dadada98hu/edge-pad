@@ -11,17 +11,17 @@ public enum EnginePhase: Equatable, Sendable {
     public var localizedLabel: String {
         switch self {
         case .idle:
-            return String(localized: "待机", bundle: .module)
+            return String(localized: "Idle", bundle: .module)
         case .edgeArmed(let side, _):
-            return "\(side.localizedTitle) · " + String(localized: "起手识别中", bundle: .module)
+            return "\(side.localizedTitle) · " + String(localized: "Edge Armed", bundle: .module)
         case .edgeActive(let side, _, let action):
             return "\(side.localizedTitle) · \(action.localizedTitle)"
         case .cornerCandidate(let corner, _):
-            return "\(corner.localizedTitle) · " + String(localized: "点按检测", bundle: .module)
+            return "\(corner.localizedTitle) · " + String(localized: "Tap Detection", bundle: .module)
         case .threeFingerCandidate:
-            return String(localized: "三指点按检测", bundle: .module)
+            return String(localized: "3-Finger Tap", bundle: .module)
         case .disarmed:
-            return String(localized: "常规移动（已放行）", bundle: .module)
+            return String(localized: "Pointer Pass-Through", bundle: .module)
         }
     }
 }

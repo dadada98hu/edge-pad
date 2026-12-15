@@ -46,7 +46,7 @@ struct EdgePadApp: App {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
-        Window("触边 EdgePad", id: "main") {
+        Window("EdgePad", id: "main") {
             AppNavigationShell(coordinator: coordinator)
                 .task {
                     wireDelegateWindowOpener()
@@ -56,19 +56,19 @@ struct EdgePadApp: App {
         .windowResizability(.contentMinSize)
         .commands {
             CommandGroup(replacing: .appSettings) {
-                Button("偏好设置…") {
+                Button("Settings…") {
                     openMainWindow()
                 }
                 .keyboardShortcut(",", modifiers: [.command])
             }
 
             CommandGroup(after: .appSettings) {
-                Button("预览音量浮层") {
+                Button("Preview Volume HUD") {
                     coordinator.previewVolumeHUD()
                 }
                 .keyboardShortcut("1", modifiers: [.command, .option])
 
-                Button("预览亮度浮层") {
+                Button("Preview Brightness HUD") {
                     coordinator.previewBrightnessHUD()
                 }
                 .keyboardShortcut("2", modifiers: [.command, .option])
@@ -78,7 +78,7 @@ struct EdgePadApp: App {
         MenuBarExtra {
             MenuBarContentView(coordinator: coordinator, onOpenPreferences: openMainWindow)
         } label: {
-            Label("触边 EdgePad", systemImage: menuBarSymbol)
+            Label("EdgePad", systemImage: menuBarSymbol)
         }
     }
 
@@ -119,40 +119,40 @@ private struct MenuBarContentView: View {
 
         Divider()
 
-        Toggle("启用触控板边缘手势", isOn: $coordinator.configuration.isEnabled)
+        Toggle("Enable Trackpad Edge Gestures", isOn: $coordinator.configuration.isEnabled)
 
-        Menu(coordinator.isKeepAwakeActive ? "防休眠 · 运行中" : "防休眠") {
+        Menu(coordinator.isKeepAwakeActive ? String(localized: "Keep Awake · Active") : String(localized: "Keep Awake")) {
             ForEach(KeepAwakeDuration.allCases) { preset in
-                Button("保持唤醒 · \(preset.localizedTitle)") {
+                Button(String(localized: "Keep Awake · \(preset.localizedTitle)")) {
                     coordinator.activateKeepAwake(duration: preset)
                 }
             }
             if coordinator.isKeepAwakeActive {
                 Divider()
-                Button("关闭防休眠") {
+                Button("Turn Off Keep Awake") {
                     coordinator.deactivateKeepAwake()
                 }
             }
         }
 
-        Button("键鼠擦拭锁（60 秒）") {
+        Button("Clean Mode Lock (60s)") {
             coordinator.startCleanMode(durationSeconds: 60)
         }
 
         if !coordinator.isAccessibilityGranted {
-            Button("授予辅助功能权限…") {
+            Button("Grant Accessibility Permission…") {
                 coordinator.requestAccessibilityPermission()
             }
         }
 
         Divider()
 
-        Button("打开触边设置…") {
+        Button("Open EdgePad Settings…") {
             onOpenPreferences()
         }
         .keyboardShortcut(",", modifiers: [.command])
 
-        Button("退出 EdgePad") {
+        Button("Quit EdgePad") {
             coordinator.stop()
             NSApplication.shared.terminate(nil)
         }
@@ -161,14 +161,14 @@ private struct MenuBarContentView: View {
 
     private var statusSummary: String {
         if coordinator.isCleanModeActive {
-            return "擦拭锁中（剩余 \(coordinator.cleanModeRemainingSeconds)s）"
+            return String(localized: "Clean Mode (\(coordinator.cleanModeRemainingSeconds)s left)")
         }
         if !coordinator.configuration.isEnabled {
-            return "触边 · 已暂停"
+            return String(localized: "EdgePad · Paused")
         }
         if coordinator.isPausedByExcludedApp, let app = coordinator.frontmostApp {
-            return "触边 · 已在「\(app.name)」中暂停"
+            return String(localized: "EdgePad · Paused in \(app.name)")
         }
-        return "触边 · \(coordinator.configuration.leftEdge.action.localizedTitle) / \(coordinator.configuration.rightEdge.action.localizedTitle)"
+        return String(localized: "EdgePad · \(coordinator.configuration.leftEdge.action.localizedTitle) / \(coordinator.configuration.rightEdge.action.localizedTitle)")
     }
 }

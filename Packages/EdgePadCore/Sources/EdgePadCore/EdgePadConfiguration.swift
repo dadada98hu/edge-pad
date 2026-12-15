@@ -9,9 +9,9 @@ public enum EdgeSide: String, Codable, CaseIterable, Identifiable, Sendable {
     public var localizedTitle: String {
         switch self {
         case .left:
-            return String(localized: "左边缘", bundle: .module)
+            return String(localized: "Left Edge", bundle: .module)
         case .right:
-            return String(localized: "右边缘", bundle: .module)
+            return String(localized: "Right Edge", bundle: .module)
         }
     }
 }
@@ -27,13 +27,13 @@ public enum CornerPosition: String, Codable, CaseIterable, Identifiable, Sendabl
     public var localizedTitle: String {
         switch self {
         case .upperLeading:
-            return String(localized: "左上角", bundle: .module)
+            return String(localized: "Top Left", bundle: .module)
         case .upperTrailing:
-            return String(localized: "右上角", bundle: .module)
+            return String(localized: "Top Right", bundle: .module)
         case .lowerLeading:
-            return String(localized: "左下角", bundle: .module)
+            return String(localized: "Bottom Left", bundle: .module)
         case .lowerTrailing:
-            return String(localized: "右下角", bundle: .module)
+            return String(localized: "Bottom Right", bundle: .module)
         }
     }
 }
@@ -55,13 +55,13 @@ public enum EdgeSlideAction: String, Codable, CaseIterable, Identifiable, Sendab
     public var localizedTitle: String {
         switch self {
         case .disabled:
-            return String(localized: "关闭", bundle: .module)
+            return String(localized: "Off", bundle: .module)
         case .brightness:
-            return String(localized: "屏幕亮度", bundle: .module)
+            return String(localized: "Display Brightness", bundle: .module)
         case .volume:
-            return String(localized: "系统音量", bundle: .module)
+            return String(localized: "System Volume", bundle: .module)
         case .scroll:
-            return String(localized: "精细滚动", bundle: .module)
+            return String(localized: "Precision Scroll", bundle: .module)
         }
     }
 
@@ -89,11 +89,11 @@ public enum CornerTriggerMode: String, Codable, CaseIterable, Identifiable, Send
     public var localizedTitle: String {
         switch self {
         case .disabled:
-            return String(localized: "关闭", bundle: .module)
+            return String(localized: "Off", bundle: .module)
         case .singleTap:
-            return String(localized: "单击", bundle: .module)
+            return String(localized: "Single Tap", bundle: .module)
         case .doubleTap:
-            return String(localized: "双击", bundle: .module)
+            return String(localized: "Double Tap", bundle: .module)
         }
     }
 }
@@ -113,21 +113,21 @@ public enum CornerAction: String, Codable, CaseIterable, Identifiable, Sendable 
     public var localizedTitle: String {
         switch self {
         case .disabled:
-            return String(localized: "无动作", bundle: .module)
+            return String(localized: "None", bundle: .module)
         case .playPause:
-            return String(localized: "播放 / 暂停", bundle: .module)
+            return String(localized: "Play / Pause", bundle: .module)
         case .toggleMute:
-            return String(localized: "静音切换", bundle: .module)
+            return String(localized: "Toggle Mute", bundle: .module)
         case .nextTrack:
-            return String(localized: "下一曲", bundle: .module)
+            return String(localized: "Next Track", bundle: .module)
         case .previousTrack:
-            return String(localized: "上一曲", bundle: .module)
+            return String(localized: "Previous Track", bundle: .module)
         case .toggleKeepAwake:
-            return String(localized: "防休眠开关", bundle: .module)
+            return String(localized: "Toggle Keep Awake", bundle: .module)
         case .startCleanMode:
-            return String(localized: "键鼠擦拭锁", bundle: .module)
+            return String(localized: "Clean Mode Lock", bundle: .module)
         case .toggleDimScreen:
-            return String(localized: "快速调暗 / 恢复亮度", bundle: .module)
+            return String(localized: "Quick Dim / Restore", bundle: .module)
         }
     }
 

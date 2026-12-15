@@ -34,7 +34,7 @@ final class SystemAudioController {
     }
 
     func outputDeviceName() -> String {
-        guard let deviceID = defaultOutputDeviceID() else { return "未知输出设备" }
+        guard let deviceID = defaultOutputDeviceID() else { return String(localized: "Unknown Output Device") }
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioObjectPropertyName,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -46,7 +46,7 @@ final class SystemAudioController {
         if status == noErr, let cfName = nameRef?.takeRetainedValue() {
             return cfName as String
         }
-        return "输出设备 #\(deviceID)"
+        return String(localized: "Output Device #\(deviceID)")
     }
 
     func currentVolume() -> Float? {

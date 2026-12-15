@@ -300,7 +300,7 @@ final class MultitouchTrackpadMonitor {
     private(set) var detectedTrackpads: [TrackpadSurfaceDescriptor] = []
     private(set) var ignoredSensors: [TrackpadSurfaceDescriptor] = []
     private(set) var isRunning = false
-    private(set) var lastStatusMessage = "未启动"
+    private(set) var lastStatusMessage = String(localized: "Not started")
 
     var onDevicesChanged: (([TrackpadSurfaceDescriptor], [TrackpadSurfaceDescriptor]) -> Void)?
     var onBeforeRefresh: (() -> Void)?
@@ -312,7 +312,7 @@ final class MultitouchTrackpadMonitor {
     private func loadFramework() {
         let path = "/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport"
         guard let handle = dlopen(path, RTLD_LAZY) else {
-            lastStatusMessage = "无法加载 MultitouchSupport 框架"
+            lastStatusMessage = String(localized: "Unable to load MultitouchSupport framework")
             return
         }
         frameworkHandle = handle
@@ -356,7 +356,7 @@ final class MultitouchTrackpadMonitor {
         attachmentStore.detachAll()
         MultitouchCallbackRouter.shared.setReceiver(nil)
         isRunning = false
-        lastStatusMessage = "已停止"
+        lastStatusMessage = String(localized: "Stopped")
     }
 
     private func installWakeObserver() {
@@ -383,7 +383,7 @@ final class MultitouchTrackpadMonitor {
 
         guard let createListFn, let registerFn, let startFn else {
             isRunning = false
-            lastStatusMessage = "MultitouchSupport 符号不可用"
+            lastStatusMessage = String(localized: "MultitouchSupport symbols unavailable")
             return
         }
 
@@ -391,7 +391,7 @@ final class MultitouchTrackpadMonitor {
             detectedTrackpads = []
             ignoredSensors = []
             isRunning = false
-            lastStatusMessage = "未检测到触控板设备"
+            lastStatusMessage = String(localized: "No trackpad detected")
             onDevicesChanged?([], [])
             return
         }
@@ -433,9 +433,9 @@ final class MultitouchTrackpadMonitor {
         ignoredSensors = skippedDescriptors
         isRunning = !attachmentStore.attachedDevices.isEmpty
         if isRunning {
-            lastStatusMessage = "已挂载 \(validDescriptors.count) 块触控板"
+            lastStatusMessage = String(localized: "Attached \(validDescriptors.count) trackpad(s)")
         } else {
-            lastStatusMessage = "未找到有效触控板（已过滤 \(skippedDescriptors.count) 个非触控板传感器）"
+            lastStatusMessage = String(localized: "No valid trackpad found (filtered \(skippedDescriptors.count) non-trackpad sensor(s))")
         }
         onDevicesChanged?(validDescriptors, skippedDescriptors)
     }

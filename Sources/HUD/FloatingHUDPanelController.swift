@@ -6,7 +6,7 @@ import SwiftUI
 private final class HUDContainerModel {
     var payload: HUDPayload = HUDPayload(
         symbolName: "speaker.wave.2.fill",
-        title: "系统音量",
+        title: String(localized: "System Volume"),
         style: .meter(value: 0.5, isMuted: false)
     )
 }
@@ -128,24 +128,24 @@ private struct CleanModeOverlayView: View {
                 .font(.largeTitle.weight(.semibold))
                 .foregroundStyle(.tint)
 
-            Text("键鼠擦拭锁已启用")
+            Text("Clean Mode Active")
                 .font(.title3.weight(.semibold))
 
-            Text("键盘与触控板输入已临时拦截，可放心清洁表面。")
+            Text("Keyboard and trackpad input are temporarily blocked so you can safely wipe your Mac.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
             HStack(spacing: 12) {
-                Label("连按 3 次 Esc 解锁", systemImage: "escape")
+                Label("Press Esc 3× to unlock", systemImage: "escape")
                 Text("·")
                     .foregroundStyle(.tertiary)
-                Label("⌘⌥Q 立即退出", systemImage: "command")
+                Label("⌘⌥Q to exit now", systemImage: "command")
             }
             .font(.caption.weight(.medium))
             .foregroundStyle(.primary)
 
-            Text("\(model.remainingSeconds) 秒后自动解锁")
+            Text("Auto-unlocks in \(model.remainingSeconds)s")
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
         }

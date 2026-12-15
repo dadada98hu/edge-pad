@@ -9,8 +9,8 @@ enum EdgePadTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .gestures: return "手势"
-        case .utilities: return "排除与工具"
+        case .gestures: return String(localized: "Gestures")
+        case .utilities: return String(localized: "Apps & Tools")
         }
     }
 }
@@ -46,10 +46,10 @@ struct AppNavigationShell: View {
                     )
                 }
             }
-            .navigationTitle("触边 EdgePad")
+            .navigationTitle("EdgePad")
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Picker("视图切换", selection: $selection) {
+                    Picker("View", selection: $selection) {
                         ForEach(EdgePadTab.allCases) { tab in
                             Text(tab.title).tag(tab)
                         }

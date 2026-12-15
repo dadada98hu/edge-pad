@@ -13,10 +13,10 @@ enum KeepAwakeDuration: Int, CaseIterable, Identifiable, Sendable {
 
     var localizedTitle: String {
         switch self {
-        case .minutes30: return "30 分钟"
-        case .hour1: return "1 小时"
-        case .hours2: return "2 小时"
-        case .indefinite: return "持续保持"
+        case .minutes30: return String(localized: "30 Minutes")
+        case .hour1: return String(localized: "1 Hour")
+        case .hours2: return String(localized: "2 Hours")
+        case .indefinite: return String(localized: "Indefinitely")
         }
     }
 }
@@ -34,7 +34,7 @@ final class KeepAwakeController {
         deactivate(notify: false)
 
         var newID: IOPMAssertionID = 0
-        let reason = "EdgePad 保持唤醒" as CFString
+        let reason = "EdgePad Keep Awake" as CFString
         let result = IOPMAssertionCreateWithName(
             kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
             IOPMAssertionLevel(kIOPMAssertionLevelOn),
@@ -153,11 +153,20 @@ enum LoginItemController {
 
     static var statusDescription: String {
         switch SMAppService.mainApp.status {
-        case .enabled: return "已开启"
-        case .notRegistered: return "未开启"
-        case .requiresApproval: return "需在系统设置确认"
-        case .notFound: return "应用需先移入 /Applications"
-        @unknown default: return "未知状态"
+        case .enabled: return String(localized: "Enabled")
+        case .notRegistered: return String(localized: "Disabled")
+        case .requiresApproval: return String(localized: "Approval required in System Settings")
+        case .notFound: return String(localized: "Move EdgePad to /Applications first")
+        @unknown default: return String(localized: "Unknown status")
+        }
+    }
+
+    static var statusWarning: String? {
+        switch SMAppService.mainApp.status {
+        case .enabled, .notRegistered:
+            return nil
+        default:
+            return statusDescription
         }
     }
 

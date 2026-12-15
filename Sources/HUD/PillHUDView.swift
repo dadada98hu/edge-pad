@@ -73,9 +73,11 @@ struct PillHUDView: View {
         switch payload.style {
         case .meter(let value, let isMuted):
             let pct = Int(((value.isFinite ? min(max(value, 0), 1) : 0) * 100).rounded())
-            return isMuted ? "\(payload.title)，已静音" : "\(payload.title)，\(pct)%"
+            return isMuted
+                ? String(localized: "\(payload.title), Muted")
+                : String(localized: "\(payload.title), \(pct)%")
         case .badge(let subtitle):
-            return subtitle.isEmpty ? payload.title : "\(payload.title)，\(subtitle)"
+            return subtitle.isEmpty ? payload.title : "\(payload.title), \(subtitle)"
         }
     }
 
@@ -98,7 +100,7 @@ struct PillHUDView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                Text(isMuted ? "静音" : "\(Int((clamped * 100).rounded()))%")
+                Text(isMuted ? String(localized: "Muted") : "\(Int((clamped * 100).rounded()))%")
                     .font(.caption.monospacedDigit().weight(.semibold))
                     .foregroundStyle(.primary)
             }
@@ -175,7 +177,7 @@ private struct HUDGlassSurfaceModifier: ViewModifier {
     PillHUDView(
         payload: HUDPayload(
             symbolName: "speaker.wave.2.fill",
-            title: "系统音量",
+            title: String(localized: "System Volume"),
             accentColorName: "accent",
             style: .meter(value: 0.68, isMuted: false)
         )
@@ -187,7 +189,7 @@ private struct HUDGlassSurfaceModifier: ViewModifier {
     PillHUDView(
         payload: HUDPayload(
             symbolName: "sun.max.fill",
-            title: "屏幕亮度",
+            title: String(localized: "Display Brightness"),
             accentColorName: "amber",
             style: .meter(value: 0.45, isMuted: false)
         )

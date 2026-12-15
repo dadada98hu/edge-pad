@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (Build 5) - 2026-12-15
+- **Full 8-Language Native Localization (`en`, `zh-Hans`, `zh-Hant`, `ja`, `ko`, `de`, `fr`, `es`)**:
+  - Migrated `EdgePadCore` and the macOS app to English-source Apple String Catalogs (`.xcstrings`) covering all 207 strings × 8 languages (1,656 verified entries) with zero hardcoded UI text.
+  - Replaced locale-dependent login-item string comparisons with structured `LoginItemController.statusWarning`.
+- **macOS 15+ Broad Compatibility**: Enabled Liquid Glass HUD on macOS 26+ with graceful frosted material fallback on macOS 15 Sequoia.
+- **Homebrew Cask & Visual Showcase**: Added `brew install --cask dadada98hu/tap/edge-pad` support, hero control-center preview, and 1280×640 Social Preview artwork.
+
 ## 1.0.2 (Build 4) - 2026-12-14
 - **「零摩擦」交互减法重构与微工艺精修（DHH + Apple HIG 光学对齐）**：
   - 将原 4 栏侧边栏控制台与重复的独立 `Settings` 窗合并为唯一紧凑单窗（`600 × 716`，折叠态零滚条），并通过 `NSApplication.launchIsDefaultUserInfoKey` 区分登录静默启动与用户主动打开。

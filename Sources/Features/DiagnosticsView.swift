@@ -8,16 +8,16 @@ struct DiagnosticsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("触控板识别") {
-                    LabeledContent("监测状态", value: coordinator.monitorStatusMessage)
-                    LabeledContent("已处理触控帧", value: "\(coordinator.totalFramesProcessed)")
+                Section("Trackpad Detection") {
+                    LabeledContent("Monitor Status", value: coordinator.monitorStatusMessage)
+                    LabeledContent("Processed Frames", value: "\(coordinator.totalFramesProcessed)")
 
                     if coordinator.detectedTrackpads.isEmpty {
-                        Text("未发现可用的触控板设备。")
+                        Text("No compatible trackpad detected.")
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(coordinator.detectedTrackpads) { pad in
-                            LabeledContent(pad.isBuiltIn ? "内建触控板" : "外接妙控板") {
+                            LabeledContent(pad.isBuiltIn ? String(localized: "Built-in Trackpad") : String(localized: "External Magic Trackpad")) {
                                 Text(
                                     "\(pad.widthMillimeters.formatted(.number.precision(.fractionLength(1)))) × \(pad.heightMillimeters.formatted(.number.precision(.fractionLength(1)))) mm"
                                 )
@@ -28,7 +28,7 @@ struct DiagnosticsView: View {
 
                     if !coordinator.ignoredSensors.isEmpty {
                         ForEach(coordinator.ignoredSensors) { sensor in
-                            LabeledContent("已自动忽略非触控板区域") {
+                            LabeledContent("Filtered Non-Trackpad Sensor") {
                                 Text(
                                     "\(sensor.widthMillimeters.formatted(.number.precision(.fractionLength(1)))) × \(sensor.heightMillimeters.formatted(.number.precision(.fractionLength(1)))) mm"
                                 )
@@ -39,27 +39,32 @@ struct DiagnosticsView: View {
                     }
                 }
 
-                Section("权限与系统控制") {
-                    LabeledContent("辅助功能权限") {
+                Section("Permissions & System Control") {
+                    LabeledContent("Accessibility Permission") {
                         HStack(spacing: 8) {
-                            Text(coordinator.isAccessibilityGranted ? "已授权" : "未授权")
+                            Text(coordinator.isAccessibilityGranted ? String(localized: "Granted") : String(localized: "Not Granted"))
                                 .foregroundStyle(coordinator.isAccessibilityGranted ? .green : .orange)
                             if !coordinator.isAccessibilityGranted {
-                                Button("前往设置") {
+                                Button("Open Settings") {
                                     coordinator.openAccessibilitySettings()
                                 }
                                 .controlSize(.small)
                             }
                         }
                     }
-                    LabeledContent("防鼠标乱飘拦截", value: coordinator.isEventTapActive ? "已启用" : "未启用")
-                    LabeledContent("音频输出", value: "\(coordinator.audioStatus.deviceName)（\(Int((coordinator.audioStatus.volume * 100).rounded()))%\(coordinator.audioStatus.isMuted ? " · 静音" : "")）")
-                    LabeledContent("屏幕亮度", value: "\(coordinator.brightnessStatus.backendDescription)（\(Int((coordinator.brightnessStatus.brightness * 100).rounded()))%）")
+                    LabeledContent("Cursor-Freeze Event Tap", value: coordinator.isEventTapActive ? String(localized: "Active") : String(localized: "Inactive"))
+                    LabeledContent(
+                        "Audio Output",
+                        value: coordinator.audioStatus.isMuted
+                            ? String(localized: "\(coordinator.audioStatus.deviceName) (\(Int((coordinator.audioStatus.volume * 100).rounded()))% · Muted)")
+                            : "\(coordinator.audioStatus.deviceName) (\(Int((coordinator.audioStatus.volume * 100).rounded()))%)"
+                    )
+                    LabeledContent("Display Brightness", value: "\(coordinator.brightnessStatus.backendDescription) (\(Int((coordinator.brightnessStatus.brightness * 100).rounded()))%)")
                 }
 
                 Section {
                     if coordinator.recentEvents.isEmpty {
-                        Text("暂无触发记录。")
+                        Text("No gesture events recorded yet.")
                             .foregroundStyle(.secondary)
                     } else {
                         ForEach(coordinator.recentEvents) { entry in
@@ -83,10 +88,10 @@ struct DiagnosticsView: View {
                     }
                 } header: {
                     HStack {
-                        Text("最近触发记录（最多 30 条）")
+                        Text("Recent Gesture Events (Last 30)")
                         Spacer()
                         if !coordinator.recentEvents.isEmpty {
-                            Button("清空") {
+                            Button("Clear") {
                                 coordinator.clearLogs()
                             }
                             .buttonStyle(.borderless)
@@ -96,7 +101,7 @@ struct DiagnosticsView: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle("硬件与触发记录")
+            .navigationTitle("Hardware & Diagnostics")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     #if compiler(>=6.2)
@@ -105,12 +110,12 @@ struct DiagnosticsView: View {
                             dismiss()
                         }
                     } else {
-                        Button("关闭") {
+                        Button("Close") {
                             dismiss()
                         }
                     }
                     #else
-                    Button("关闭") {
+                    Button("Close") {
                         dismiss()
                     }
                     #endif
@@ -119,7 +124,7 @@ struct DiagnosticsView: View {
                     Button {
                         coordinator.refreshHardwareAndStatus()
                     } label: {
-                        Label("重新检测", systemImage: "arrow.clockwise")
+                        Label("Refresh", systemImage: "arrow.clockwise")
                     }
                 }
             }

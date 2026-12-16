@@ -1,0 +1,48 @@
+name: Bug Report
+description: Report a gesture false trigger, HUD glitch, or hardware compatibility issue
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: macos_version
+    attributes:
+      label: macOS Version
+      placeholder: "e.g., macOS 15.6 / macOS 26.2"
+    validations:
+      required: true
+  - type: input
+    id: hardware
+    attributes:
+      label: Mac Model & Trackpad
+      placeholder: "e.g., MacBook Pro M4 built-in / Magic Trackpad 2 (USB-C)"
+    validations:
+      required: true
+  - type: input
+    id: app_version
+    attributes:
+      label: EdgePad Version
+      placeholder: "e.g., v1.2.1"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug or unexpected misfire.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics (optional)
+      description: Paste non-sensitive hardware/state readout from EdgePad's Diagnostics panel (Copy Diagnostics).
+      render: text

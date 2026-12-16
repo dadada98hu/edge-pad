@@ -1,0 +1,24 @@
+name: Feature Request
+description: Suggest a new trackpad edge gesture, corner action, or utility enhancement
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Use Case
+      description: What trackpad interaction or workflow friction would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Behavior
+      description: Describe how the gesture or setting should work while keeping EdgePad lightweight and zero-dependency.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any existing workarounds or tools you've tried.

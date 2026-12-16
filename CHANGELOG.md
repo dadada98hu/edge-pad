@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1 (Build 7) - 2026-12-16
+- Fixed an ambiguous `String(localized:bundle:)` Linux compatibility shim overload in `EdgePadCore` so `swift test` passes cleanly on Linux Swift 6 CI containers (`664bd82`).
+- Added Contributor Covenant `CODE_OF_CONDUCT.md` and upgraded `.github/ISSUE_TEMPLATE` to structured YAML Issue Forms (`bug_report.yml`, `feature_request.yml`, `config.yml`).
+- Cut a clean, green-CI `v1.2.1` release archive and synchronized the official Homebrew Cask.
+
 ## 1.2.0 (Build 6) - 2026-12-16
 Comprehensive upgrade following a multi-track audit against official Apple Developer Documentation (macOS HIG, Accessibility, Swift 6 / SwiftUI 27, CoreAudio / IOKit / CoreGraphics / AppIntents, Security & Privacy TN3181/TN3183, and Apple Style Guide).
 

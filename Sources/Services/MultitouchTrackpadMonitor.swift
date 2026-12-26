@@ -99,6 +99,20 @@ final class GestureRuntimeBridge: Sendable {
         var isVisualizerVisible = false
         var lastAnyFrozen = false
         var frameCount: UInt64 = 0
+
+        mutating func clearAllAndCollectEndedSlides() -> [GestureOutput] {
+            var ended: [GestureOutput] = []
+            for engine in enginesByDevice.values {
+                if case .edgeActive(let side, _, let action) = engine.phase {
+                    ended.append(.edgeSlideEnded(side: side, action: action))
+                }
+            }
+            enginesByDevice.removeAll()
+            frozenByDevice.removeAll()
+            visualByDevice.removeAll()
+            lastAnyFrozen = false
+            return ended
+        }
     }
 
     /// Any device that stops sending HID frames for longer than this interval (e.g., Bluetooth disconnect)
@@ -158,20 +172,20 @@ final class GestureRuntimeBridge: Sendable {
 
     func updateConfiguration(_ configuration: EdgePadConfiguration) {
         let sanitized = configuration.clamped()
-        let shouldUnfreeze = lock.withLock { state -> Bool in
+        let (shouldUnfreeze, endedOutputs) = lock.withLock { state -> (Bool, [GestureOutput]) in
             state.configuration = sanitized
             if !sanitized.isEnabled {
-                state.enginesByDevice.removeAll()
-                state.frozenByDevice.removeAll()
-                state.visualByDevice.removeAll()
                 let wasFrozen = state.lastAnyFrozen
-                state.lastAnyFrozen = false
-                return wasFrozen
+                let ended = state.clearAllAndCollectEndedSlides()
+                return (wasFrozen, ended)
             }
-            return false
+            return (false, [])
         }
         if shouldUnfreeze || !sanitized.isEnabled {
             onFreezeChanged(false, CACurrentMediaTime())
+        }
+        if !endedOutputs.isEmpty {
+            onOutputs(endedOutputs)
         }
     }
 
@@ -185,43 +199,39 @@ final class GestureRuntimeBridge: Sendable {
     }
 
     func setPausedByExcludedApp(_ paused: Bool) {
-        lock.withLock { state in
+        let endedOutputs = lock.withLock { state -> [GestureOutput] in
             state.isPausedByExcludedApp = paused
-            if paused {
-                state.enginesByDevice.removeAll()
-                state.frozenByDevice.removeAll()
-                state.visualByDevice.removeAll()
-                state.lastAnyFrozen = false
-            }
+            return paused ? state.clearAllAndCollectEndedSlides() : []
         }
         if paused {
             onFreezeChanged(false, CACurrentMediaTime())
         }
+        if !endedOutputs.isEmpty {
+            onOutputs(endedOutputs)
+        }
     }
 
     func setCleanModeActive(_ active: Bool) {
-        lock.withLock { state in
+        let endedOutputs = lock.withLock { state -> [GestureOutput] in
             state.isCleanModeActive = active
-            if active {
-                state.enginesByDevice.removeAll()
-                state.frozenByDevice.removeAll()
-                state.visualByDevice.removeAll()
-                state.lastAnyFrozen = false
-            }
+            return active ? state.clearAllAndCollectEndedSlides() : []
         }
         if active {
             onFreezeChanged(false, CACurrentMediaTime())
         }
+        if !endedOutputs.isEmpty {
+            onOutputs(endedOutputs)
+        }
     }
 
     func resetEngine() {
-        lock.withLock { state in
-            state.enginesByDevice.removeAll()
-            state.frozenByDevice.removeAll()
-            state.visualByDevice.removeAll()
-            state.lastAnyFrozen = false
+        let endedOutputs = lock.withLock { state -> [GestureOutput] in
+            state.clearAllAndCollectEndedSlides()
         }
         onFreezeChanged(false, CACurrentMediaTime())
+        if !endedOutputs.isEmpty {
+            onOutputs(endedOutputs)
+        }
     }
 
     func handleRawTouches(
@@ -240,15 +250,12 @@ final class GestureRuntimeBridge: Sendable {
             let framesTotal = state.frameCount
 
             if !state.configuration.isEnabled || state.isCleanModeActive || state.isPausedByExcludedApp {
-                state.enginesByDevice.removeAll()
-                state.frozenByDevice.removeAll()
-                state.visualByDevice.removeAll()
                 let wasFrozen = state.lastAnyFrozen
-                state.lastAnyFrozen = false
+                let ended = state.clearAllAndCollectEndedSlides()
                 let snap: VisualizerFrameSnapshot? = state.isVisualizerVisible
                     ? VisualizerFrameSnapshot(phase: .idle, activeZone: nil, touches: [], totalFramesProcessed: framesTotal)
                     : nil
-                return ([], false, wasFrozen, snap)
+                return (ended, false, wasFrozen, snap)
             }
 
             // In-place mutation avoids copying TrackpadGestureEngine out and back every 8ms frame.
@@ -260,7 +267,9 @@ final class GestureRuntimeBridge: Sendable {
 
             state.frozenByDevice[deviceKey] = DeviceFreezeRecord(frozen: eval.shouldFreezeCursor, lastSeen: now)
 
-            // Prune disconnected/stale devices so a vanished Bluetooth pad can never hold cursor frozen.
+            // Prune disconnected/stale devices so a vanished Bluetooth pad can never hold cursor frozen
+            // or leave an active edge slide (e.g. continuous scroll stream) unclosed.
+            var outputs = eval.outputs
             var anyFrozen = false
             var staleKeys: [UInt] = []
             for (key, rec) in state.frozenByDevice {
@@ -272,7 +281,10 @@ final class GestureRuntimeBridge: Sendable {
             }
             for staleKey in staleKeys {
                 state.frozenByDevice.removeValue(forKey: staleKey)
-                state.enginesByDevice.removeValue(forKey: staleKey)
+                if let staleEngine = state.enginesByDevice.removeValue(forKey: staleKey),
+                   case .edgeActive(let side, _, let action) = staleEngine.phase {
+                    outputs.append(.edgeSlideEnded(side: side, action: action))
+                }
                 state.visualByDevice.removeValue(forKey: staleKey)
             }
 
@@ -293,7 +305,7 @@ final class GestureRuntimeBridge: Sendable {
                 visualizerSnapshot = aggregated
             }
 
-            return (eval.outputs, anyFrozen, shouldNotifyFreeze, visualizerSnapshot)
+            return (outputs, anyFrozen, shouldNotifyFreeze, visualizerSnapshot)
         }
 
         if result.shouldNotifyFreeze {

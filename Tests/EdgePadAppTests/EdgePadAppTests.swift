@@ -45,10 +45,10 @@ struct EdgePadAppTests {
         #expect(decoded[2].id == 9 && decoded[2].phase == .breakTouch && !decoded[2].isContactActive)
     }
 
-    @Test("GestureRuntimeBridge isolates multiple trackpads, expires disconnected pads, and emits zero visualizer wakeups when hidden")
+    @Test("GestureRuntimeBridge isolates multiple trackpads, expires disconnected pads with edgeSlideEnded, and emits zero visualizer wakeups when hidden")
     func runtimeBridgeIsolatesMultipleTrackpadsAndExpiresStaleFreeze() {
         let freezeHistory = OSAllocatedUnfairLock<[Bool]>(initialState: [])
-        let outputCount = OSAllocatedUnfairLock<Int>(initialState: 0)
+        let recordedOutputs = OSAllocatedUnfairLock<[GestureOutput]>(initialState: [])
         let visualCount = OSAllocatedUnfairLock<Int>(initialState: 0)
 
         let bridge = GestureRuntimeBridge(
@@ -56,7 +56,7 @@ struct EdgePadAppTests {
                 freezeHistory.withLock { $0.append(frozen) }
             },
             onOutputs: { outputs in
-                outputCount.withLock { $0 += outputs.count }
+                recordedOutputs.withLock { $0.append(contentsOf: outputs) }
             },
             onVisualizerFrame: { _ in
                 visualCount.withLock { $0 += 1 }
@@ -92,20 +92,34 @@ struct EdgePadAppTests {
             now: 1.04
         )
         #expect(freezeHistory.withLock { $0.last } == true)
-        #expect(outputCount.withLock { $0 } == 1)
+        #expect(recordedOutputs.withLock { $0.count } == 1)
 
         // Idle empty frame from external Magic Trackpad 10ms later must NOT abort built-in pad's active slide
         bridge.handleRawTouches(deviceKey: magicPad, [], timestamp: 1.05, now: 1.05)
         #expect(freezeHistory.withLock { $0.last } == true)
 
         // Simulate built-in pad abruptly disappearing (e.g., Bluetooth disconnect) for > 0.25s
-        // while external pad continues emitting idle frames -> stale freeze MUST auto-expire!
+        // while external pad continues emitting idle frames -> stale freeze MUST auto-expire AND emit edgeSlideEnded!
         bridge.handleRawTouches(deviceKey: magicPad, [], timestamp: 1.40, now: 1.40)
         #expect(freezeHistory.withLock { $0.last } == false)
+        #expect(recordedOutputs.withLock { $0.last } == .edgeSlideEnded(side: .right, action: .volume))
 
-        // Pausing for excluded app always releases cursor freeze
+        // Start a new left-edge slide, then pause for an excluded app mid-slide -> must emit edgeSlideEnded & unfreeze
+        bridge.handleRawTouches(
+            deviceKey: builtInPad,
+            [TouchSample(id: 2, x: 0.04, y: 0.40, size: 1.0, phase: .makeTouch, timestamp: 2.0)],
+            timestamp: 2.0,
+            now: 2.0
+        )
+        bridge.handleRawTouches(
+            deviceKey: builtInPad,
+            [TouchSample(id: 2, x: 0.04, y: 0.50, size: 1.0, phase: .touching, timestamp: 2.04)],
+            timestamp: 2.04,
+            now: 2.04
+        )
         bridge.setPausedByExcludedApp(true)
         #expect(freezeHistory.withLock { $0.last } == false)
+        #expect(recordedOutputs.withLock { $0.last } == .edgeSlideEnded(side: .left, action: .brightness))
     }
 
     @Test("CursorFreezeTapState watchdog, synthetic pass-through, AZERTY Cmd+Opt+Q, Esc progress & deadline unlock")
@@ -180,6 +194,25 @@ struct EdgePadAppTests {
         #expect(state.evaluateEvent(type: .mouseMoved, now: 55.0) == .suppress)
         #expect(state.evaluateEvent(type: .tapDisabledByTimeout, now: 61.0) == .unlockCleanModeAndPassThrough)
         #expect(state.evaluateEvent(type: .mouseMoved, now: 61.1) == .passThrough)
+
+        // 7) An orphaned suppressed leftMouseDown (e.g. lost leftMouseUp or swallowed during Clean Mode)
+        // must NEVER swallow the subsequent real click's leftMouseUp.
+        state.setCursorFrozen(true, timestamp: 70.0)
+        #expect(state.evaluateEvent(type: .leftMouseDown, now: 70.02) == .suppress)
+        state.setCursorFrozen(false, timestamp: 70.04)
+        // Suppose the orphaned leftMouseUp never arrived, and user clicks normally later:
+        #expect(state.evaluateEvent(type: .leftMouseDown, now: 71.00) == .passThrough)
+        #expect(state.evaluateEvent(type: .leftMouseUp, now: 71.05) == .passThrough)
+
+        // Same invariant across Clean Mode transition:
+        state.setCursorFrozen(true, timestamp: 75.0)
+        #expect(state.evaluateEvent(type: .leftMouseDown, now: 75.02) == .suppress)
+        state.setCleanModeActive(true, durationSeconds: 10, now: 75.03)
+        #expect(state.evaluateEvent(type: .leftMouseUp, now: 75.04) == .suppress)
+        state.setCleanModeActive(false, now: 76.0)
+        state.setCursorFrozen(false, timestamp: 76.0)
+        #expect(state.evaluateEvent(type: .leftMouseDown, now: 76.10) == .passThrough)
+        #expect(state.evaluateEvent(type: .leftMouseUp, now: 76.15) == .passThrough)
     }
 
     @Test("Coordinator isolated persistence, undo manager reset, and exclusion lookup")

@@ -396,12 +396,20 @@ final class SystemAudioController {
         let nextMuted = !currentlyMuted
 
         let changed = setMuted(nextMuted, for: deviceID)
+        var resolvedVol = currentVol
         if !changed {
             MediaKeyDispatcher.postMediaKey(.mute)
+        } else if !nextMuted, let target, (currentVol ?? 0) <= 0.002 {
+            // Unmuting after sliding volume to 0% restores a gentle audible floor (1/16 step),
+            // matching macOS's native Mute key instead of reporting "Unmuted" at silent 0%.
+            let floorVolume: Float = 1.0 / 16.0
+            if writeVolume(floorVolume, for: deviceID, target: target) {
+                resolvedVol = readVolume(for: deviceID, target: target) ?? floorVolume
+            }
         }
         return AudioStatusSnapshot(
             deviceName: name,
-            volume: currentVol ?? (nextMuted ? 0 : 0.5),
+            volume: resolvedVol ?? (nextMuted ? 0 : 0.5),
             isMuted: nextMuted,
             isControllable: target != nil
         )

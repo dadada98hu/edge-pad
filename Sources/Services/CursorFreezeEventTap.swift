@@ -70,6 +70,7 @@ final class CursorFreezeTapState: Sendable {
             state.isCleanModeActive = active
             state.cleanModeDeadline = active ? (now + max(durationSeconds, 1)) : 0
             state.cleanModeEscPressTimestamps.removeAll()
+            state.suppressedLeftMouseDown = false
         }
     }
 
@@ -144,12 +145,18 @@ final class CursorFreezeTapState: Sendable {
                 }
 
                 guard state.isCursorFrozen else {
+                    if type == .leftMouseDown {
+                        state.suppressedLeftMouseDown = false
+                    }
                     return (.passThrough, nil)
                 }
 
                 if (now - state.lastFreezeUpdate) > Self.freezeWatchdogTimeout {
                     state.isCursorFrozen = false
                     state.frozenAnchor = nil
+                    if type == .leftMouseDown {
+                        state.suppressedLeftMouseDown = false
+                    }
                     return (.passThrough, nil)
                 }
 

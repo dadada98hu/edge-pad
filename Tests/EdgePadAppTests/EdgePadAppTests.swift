@@ -250,6 +250,14 @@ struct EdgePadAppTests {
         undoManager.undo()
         #expect(coord.configuration.excludedBundleIDs == ["org.blenderfoundation.blender"])
 
+        // Targeted exclusion Undo must NOT clobber unrelated gesture tuning
+        undoManager.undo()
+        #expect(coord.configuration.excludedBundleIDs.isEmpty)
+        #expect(coord.configuration.leftEdge.action == .disabled)
+        undoManager.redo()
+        #expect(coord.configuration.excludedBundleIDs == ["org.blenderfoundation.blender"])
+        #expect(coord.configuration.leftEdge.action == .disabled)
+
         coord.removeExcludedBundleID("org.blenderfoundation.blender")
         #expect(coord.configuration.excludedBundleIDs.isEmpty)
 

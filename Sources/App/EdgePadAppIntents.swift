@@ -44,6 +44,7 @@ struct StartCleanModeIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let coordinator = EdgePadCoordinator.shared
+        coordinator.start()
         coordinator.startCleanMode(durationSeconds: 60)
         if coordinator.isCleanModeActive {
             return .result(dialog: "Clean Mode started for 60 seconds.")

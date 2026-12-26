@@ -169,6 +169,9 @@ struct DiagnosticsView: View {
             }
         }
         .frame(minWidth: 500, idealWidth: 540, minHeight: 460, idealHeight: 540)
+        .onAppear {
+            coordinator.refreshDiagnosticsSnapshot()
+        }
     }
 
     private var formattedAudioSummary: String {

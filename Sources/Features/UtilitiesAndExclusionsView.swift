@@ -27,7 +27,6 @@ struct UtilitiesAndExclusionsView: View {
                                 ForEach(runningAppCandidates, id: \.bundleIdentifier) { app in
                                     Button(app.name) {
                                         coordinator.addExcludedBundleID(app.bundleIdentifier, undoManager: undoManager)
-                                        refreshRunningAppCandidates()
                                     }
                                 }
                             }
@@ -37,7 +36,6 @@ struct UtilitiesAndExclusionsView: View {
                             ForEach(quickExcludePresets, id: \.bundleID) { preset in
                                 Button(preset.name) {
                                     coordinator.addExcludedBundleID(preset.bundleID, undoManager: undoManager)
-                                    refreshRunningAppCandidates()
                                 }
                                 .disabled(coordinator.configuration.excludedBundleIDs.contains(preset.bundleID))
                             }
@@ -59,7 +57,6 @@ struct UtilitiesAndExclusionsView: View {
                        current.bundleIdentifier != Bundle.main.bundleIdentifier {
                         Button(String(localized: "Add \"\(current.name)\"")) {
                             coordinator.addExcludedBundleID(current.bundleIdentifier, undoManager: undoManager)
-                            refreshRunningAppCandidates()
                         }
                         .disabled(coordinator.configuration.excludedBundleIDs.contains(current.bundleIdentifier))
                     }
@@ -128,7 +125,6 @@ struct UtilitiesAndExclusionsView: View {
                             Spacer()
                             Button(role: .destructive) {
                                 coordinator.removeExcludedBundleID(bundleID, undoManager: undoManager)
-                                refreshRunningAppCandidates()
                             } label: {
                                 Image(systemName: "trash")
                                     .frame(width: 28, height: 28)
@@ -254,6 +250,9 @@ struct UtilitiesAndExclusionsView: View {
         .onChange(of: coordinator.frontmostApp) { _, _ in
             refreshRunningAppCandidates()
         }
+        .onChange(of: coordinator.configuration.excludedBundleIDs) { _, _ in
+            refreshRunningAppCandidates()
+        }
     }
 
     private func refreshRunningAppCandidates() {
@@ -267,7 +266,6 @@ struct UtilitiesAndExclusionsView: View {
         customBundleID = ""
         showManualBundleIDEntry = false
         isBundleIDFieldFocused = false
-        refreshRunningAppCandidates()
     }
 
     private func cancelManualBundleID() {

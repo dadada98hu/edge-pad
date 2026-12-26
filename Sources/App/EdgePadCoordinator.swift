@@ -2,6 +2,7 @@ import AppKit
 import EdgePadCore
 import Foundation
 import OSLog
+import QuartzCore
 
 struct GestureLogEntry: Identifiable, Equatable, Sendable {
     let id: UUID
@@ -357,6 +358,7 @@ final class EdgePadCoordinator {
         frontmostWatcher.stop()
         trackpadMonitor.stop()
         runtimeBridge?.resetEngine()
+        MediaKeyDispatcher.resetScrollResidual()
         eventTap?.stop()
         eventTap = nil
         hudController.hide()
@@ -435,10 +437,15 @@ final class EdgePadCoordinator {
         detectedTrackpads = trackpadMonitor.detectedTrackpads
         ignoredSensors = trackpadMonitor.ignoredSensors
         monitorStatusMessage = trackpadMonitor.lastStatusMessage
+        refreshDiagnosticsSnapshot()
+    }
+
+    /// Syncs live telemetry & permission snapshots for Diagnostics without detaching trackpad hardware.
+    func refreshDiagnosticsSnapshot() {
         refreshAccessibilityAndArmTap()
         refreshSystemSnapshots()
         refreshLoginItemState()
-        totalFramesProcessed = runtimeBridge?.totalFramesProcessed ?? 0
+        totalFramesProcessed = runtimeBridge?.totalFramesProcessed ?? totalFramesProcessed
     }
 
     func requestAccessibilityPermission() {
@@ -485,16 +492,28 @@ final class EdgePadCoordinator {
     func addExcludedBundleID(_ bundleID: String, undoManager: UndoManager? = nil) {
         let trimmed = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !configuration.excludedBundleIDs.contains(trimmed) else { return }
-        let previous = configuration
         configuration.excludedBundleIDs.append(trimmed)
-        registerConfigurationUndo(previous: previous, actionName: String(localized: "Add Excluded App"), undoManager: undoManager)
+        if let undoManager {
+            undoManager.registerUndo(withTarget: self) { target in
+                target.removeExcludedBundleID(trimmed, undoManager: undoManager)
+            }
+            if !undoManager.isUndoing && !undoManager.isRedoing {
+                undoManager.setActionName(String(localized: "Add Excluded App"))
+            }
+        }
     }
 
     func removeExcludedBundleID(_ bundleID: String, undoManager: UndoManager? = nil) {
         guard configuration.excludedBundleIDs.contains(bundleID) else { return }
-        let previous = configuration
         configuration.excludedBundleIDs.removeAll { $0 == bundleID }
-        registerConfigurationUndo(previous: previous, actionName: String(localized: "Remove Excluded App"), undoManager: undoManager)
+        if let undoManager {
+            undoManager.registerUndo(withTarget: self) { target in
+                target.addExcludedBundleID(bundleID, undoManager: undoManager)
+            }
+            if !undoManager.isUndoing && !undoManager.isRedoing {
+                undoManager.setActionName(String(localized: "Remove Excluded App"))
+            }
+        }
     }
 
     private func registerConfigurationUndo(previous: EdgePadConfiguration, actionName: String, undoManager: UndoManager?) {
@@ -589,17 +608,19 @@ final class EdgePadCoordinator {
         cleanModeOverlay.show(remainingSeconds: clampedDuration)
         appendLog(title: String(localized: "Clean Mode Enabled"), detail: String(localized: "Auto-unlocks in \(clampedDuration)s"), symbolName: "keyboard.badge.ellipsis")
 
-        let deadline = Date().addingTimeInterval(TimeInterval(clampedDuration))
+        let deadline = CACurrentMediaTime() + Double(clampedDuration)
         cleanModeTimerTask?.cancel()
         cleanModeTimerTask = Task { [weak self] in
             while !Task.isCancelled {
-                let remaining = Int(ceil(deadline.timeIntervalSinceNow))
+                let remaining = Int(ceil(deadline - CACurrentMediaTime()))
                 guard remaining > 0 else {
                     self?.stopCleanMode(showHUD: true)
                     return
                 }
-                self?.cleanModeRemainingSeconds = remaining
-                self?.cleanModeOverlay.update(remainingSeconds: remaining)
+                if let self, remaining != self.cleanModeRemainingSeconds {
+                    self.cleanModeRemainingSeconds = remaining
+                    self.cleanModeOverlay.update(remainingSeconds: remaining)
+                }
                 do {
                     try await Task.sleep(for: .milliseconds(500))
                 } catch {
@@ -616,6 +637,7 @@ final class EdgePadCoordinator {
         isCleanModeActive = false
         cleanModeRemainingSeconds = 0
         eventTap?.setCleanModeActive(false)
+        isEventTapActive = eventTap?.isTapInstalled ?? false
         runtimeBridge?.setCleanModeActive(false)
         cleanModeOverlay.hide()
         if showHUD {
@@ -678,6 +700,8 @@ final class EdgePadCoordinator {
     }
 
     func copyDiagnosticsToPasteboard() {
+        let liveFrames = runtimeBridge?.totalFramesProcessed ?? totalFramesProcessed
+        totalFramesProcessed = liveFrames
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.0"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
         let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
@@ -685,7 +709,7 @@ final class EdgePadCoordinator {
             "EdgePad \(version) (Build \(build)) · macOS \(osVersion)",
             "Monitor: \(monitorStatusMessage)",
             "Trackpads: \(detectedTrackpads.count), Filtered Sensors: \(ignoredSensors.count)",
-            "Frames Processed: \(totalFramesProcessed)",
+            "Frames Processed: \(liveFrames)",
             "Accessibility: \(isAccessibilityGranted), EventTap: \(isEventTapActive)",
             "Audio: \(audioStatus.deviceName) (\(Int((audioStatus.volume * 100).rounded()))%, muted=\(audioStatus.isMuted), controllable=\(audioStatus.isControllable))",
             "Brightness: \(brightnessStatus.backendDescription) (\(Int((brightnessStatus.brightness * 100).rounded()))%)",

@@ -267,8 +267,11 @@ final class CleanModeOverlayController {
     private let model = CleanModeOverlayModel()
     private var panel: NSPanel?
     private var hostingView: NSHostingView<CleanModeOverlayView>?
+    private var escResetTask: Task<Void, Never>?
 
     func show(remainingSeconds: Int) {
+        escResetTask?.cancel()
+        escResetTask = nil
         model.remainingSeconds = remainingSeconds
         model.escPressCount = 0
         let panel = ensurePanel()
@@ -291,6 +294,8 @@ final class CleanModeOverlayController {
     }
 
     func updateEscProgress(_ count: Int) {
+        escResetTask?.cancel()
+        escResetTask = nil
         model.escPressCount = count
         if let panel, panel.isVisible {
             positionPanel(panel)
@@ -300,10 +305,25 @@ final class CleanModeOverlayController {
                 String(localized: "Escape \(count) of 3"),
                 priority: .high
             )
+            escResetTask = Task { [weak self] in
+                do {
+                    try await Task.sleep(for: .seconds(CursorFreezeTapState.cleanModeEscWindow))
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled, let self else { return }
+                self.model.escPressCount = 0
+                if let panel = self.panel, panel.isVisible {
+                    self.positionPanel(panel)
+                }
+                self.escResetTask = nil
+            }
         }
     }
 
     func hide() {
+        escResetTask?.cancel()
+        escResetTask = nil
         model.escPressCount = 0
         panel?.orderOut(nil)
     }

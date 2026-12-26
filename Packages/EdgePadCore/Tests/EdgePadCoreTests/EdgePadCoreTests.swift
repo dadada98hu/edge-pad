@@ -474,4 +474,313 @@ struct EdgePadCoreTests {
             #expect(!phase.localizedLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
+
+    @Test("Three-finger drag, 4-finger tap, and fast single-finger swipe cannot resurrect a 3-finger middle click")
+    func threeFingerCannotResurrectAfterDragOrFourFingers() {
+        var engine = TrackpadGestureEngine()
+        var config = EdgePadConfiguration.default
+        config.threeFingerMiddleClickEnabled = true
+
+        // 1) Fast 3-finger drag within 0.12s -> cancelled on frame 3 -> frame 4 still 3 fingers MUST NOT resurrect!
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 1, x: 0.40, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 1.00)],
+            timestamp: 1.00,
+            configuration: config
+        )
+        _ = engine.processFrame(
+            touches: [
+                TouchSample(id: 1, x: 0.40, y: 0.50, size: 1.0, phase: .touching, timestamp: 1.01),
+                TouchSample(id: 2, x: 0.50, y: 0.52, size: 1.0, phase: .makeTouch, timestamp: 1.01),
+                TouchSample(id: 3, x: 0.60, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 1.01),
+            ],
+            timestamp: 1.01,
+            configuration: config
+        )
+        let dragged = engine.processFrame(
+            touches: [
+                TouchSample(id: 1, x: 0.40, y: 0.50, size: 1.0, phase: .touching, timestamp: 1.04),
+                TouchSample(id: 2, x: 0.59, y: 0.52, size: 1.0, phase: .touching, timestamp: 1.04),
+                TouchSample(id: 3, x: 0.60, y: 0.50, size: 1.0, phase: .touching, timestamp: 1.04),
+            ],
+            timestamp: 1.04,
+            configuration: config
+        )
+        #expect(dragged.phase == .disarmed)
+        let afterDrag = engine.processFrame(
+            touches: [
+                TouchSample(id: 1, x: 0.40, y: 0.50, size: 1.0, phase: .touching, timestamp: 1.05),
+                TouchSample(id: 2, x: 0.59, y: 0.52, size: 1.0, phase: .touching, timestamp: 1.05),
+                TouchSample(id: 3, x: 0.60, y: 0.50, size: 1.0, phase: .touching, timestamp: 1.05),
+            ],
+            timestamp: 1.05,
+            configuration: config
+        )
+        #expect(afterDrag.phase == .disarmed)
+        #expect(engine.processFrame(touches: [], timestamp: 1.07, configuration: config).outputs.isEmpty)
+
+        // 2) 4-finger tap lifting 4th finger first within 0.12s MUST NOT fire middle click
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 10, x: 0.30, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 2.00)],
+            timestamp: 2.00,
+            configuration: config
+        )
+        let fourDown = engine.processFrame(
+            touches: [
+                TouchSample(id: 10, x: 0.30, y: 0.50, size: 1.0, phase: .touching, timestamp: 2.01),
+                TouchSample(id: 11, x: 0.40, y: 0.52, size: 1.0, phase: .makeTouch, timestamp: 2.01),
+                TouchSample(id: 12, x: 0.50, y: 0.52, size: 1.0, phase: .makeTouch, timestamp: 2.01),
+                TouchSample(id: 13, x: 0.60, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 2.01),
+            ],
+            timestamp: 2.01,
+            configuration: config
+        )
+        #expect(fourDown.phase == .disarmed)
+        let threeLeft = engine.processFrame(
+            touches: [
+                TouchSample(id: 10, x: 0.30, y: 0.50, size: 1.0, phase: .touching, timestamp: 2.04),
+                TouchSample(id: 11, x: 0.40, y: 0.52, size: 1.0, phase: .touching, timestamp: 2.04),
+                TouchSample(id: 12, x: 0.50, y: 0.52, size: 1.0, phase: .touching, timestamp: 2.04),
+            ],
+            timestamp: 2.04,
+            configuration: config
+        )
+        #expect(threeLeft.phase == .disarmed)
+        #expect(engine.processFrame(touches: [], timestamp: 2.07, configuration: config).outputs.isEmpty)
+
+        // 3) Single finger swipes 0.18 across pad before 2 more fingers touch down -> MUST NOT fire middle click
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 20, x: 0.30, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 3.00)],
+            timestamp: 3.00,
+            configuration: config
+        )
+        let swipePlusTwo = engine.processFrame(
+            touches: [
+                TouchSample(id: 20, x: 0.48, y: 0.50, size: 1.0, phase: .touching, timestamp: 3.03),
+                TouchSample(id: 21, x: 0.58, y: 0.52, size: 1.0, phase: .makeTouch, timestamp: 3.03),
+                TouchSample(id: 22, x: 0.68, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 3.03),
+            ],
+            timestamp: 3.03,
+            configuration: config
+        )
+        #expect(swipePlusTwo.phase == .disarmed)
+        #expect(engine.processFrame(touches: [], timestamp: 3.06, configuration: config).outputs.isEmpty)
+
+        // 4) Single finger drags out and back before 2 more fingers land -> MUST NOT fire middle click
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 25, x: 0.40, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 3.50)],
+            timestamp: 3.50,
+            configuration: config
+        )
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 25, x: 0.52, y: 0.50, size: 1.0, phase: .touching, timestamp: 3.52)],
+            timestamp: 3.52,
+            configuration: config
+        )
+        let backAndLand = engine.processFrame(
+            touches: [
+                TouchSample(id: 25, x: 0.40, y: 0.50, size: 1.0, phase: .touching, timestamp: 3.54),
+                TouchSample(id: 26, x: 0.50, y: 0.52, size: 1.0, phase: .makeTouch, timestamp: 3.54),
+                TouchSample(id: 27, x: 0.60, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 3.54),
+            ],
+            timestamp: 3.54,
+            configuration: config
+        )
+        #expect(backAndLand.phase == .disarmed)
+        #expect(engine.processFrame(touches: [], timestamp: 3.57, configuration: config).outputs.isEmpty)
+
+        // 5) 3 -> 1 lift with an unrelated new touch ID disarms immediately
+        _ = engine.processFrame(
+            touches: [
+                TouchSample(id: 30, x: 0.40, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 4.00),
+                TouchSample(id: 31, x: 0.50, y: 0.52, size: 1.0, phase: .makeTouch, timestamp: 4.00),
+                TouchSample(id: 32, x: 0.60, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 4.00),
+            ],
+            timestamp: 4.00,
+            configuration: config
+        )
+        let stranger = engine.processFrame(
+            touches: [TouchSample(id: 99, x: 0.45, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 4.04)],
+            timestamp: 4.04,
+            configuration: config
+        )
+        #expect(stranger.phase == .disarmed)
+        #expect(engine.processFrame(touches: [], timestamp: 4.08, configuration: config).outputs.isEmpty)
+
+        // 6) Disabling 3-finger middle click mid-lift (3 -> 1 -> 0) disarms cleanly
+        _ = engine.processFrame(
+            touches: [
+                TouchSample(id: 40, x: 0.40, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 5.00),
+                TouchSample(id: 41, x: 0.50, y: 0.52, size: 1.0, phase: .makeTouch, timestamp: 5.00),
+                TouchSample(id: 42, x: 0.60, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 5.00),
+            ],
+            timestamp: 5.00,
+            configuration: config
+        )
+        config.threeFingerMiddleClickEnabled = false
+        let disabledLift = engine.processFrame(
+            touches: [TouchSample(id: 40, x: 0.40, y: 0.50, size: 1.0, phase: .touching, timestamp: 5.04)],
+            timestamp: 5.04,
+            configuration: config
+        )
+        #expect(disabledLift.phase == .disarmed)
+        #expect(engine.processFrame(touches: [], timestamp: 5.08, configuration: config).outputs.isEmpty)
+    }
+
+    @Test("Intervening center touch or multi-touch invalidates pending corner double-tap")
+    func interveningGestureInvalidatesPendingDoubleTap() {
+        var engine = TrackpadGestureEngine()
+        let config = EdgePadConfiguration.default
+
+        // First tap in top-left corner
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 1, x: 0.05, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 10.00)],
+            timestamp: 10.00,
+            configuration: config
+        )
+        _ = engine.processFrame(touches: [], timestamp: 10.05, configuration: config)
+
+        // Intervening center touch
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 2, x: 0.50, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 10.10)],
+            timestamp: 10.10,
+            configuration: config
+        )
+        _ = engine.processFrame(touches: [], timestamp: 10.15, configuration: config)
+
+        // Single tap in top-left within 0.36s of the first tap MUST NOT fire playPause
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 3, x: 0.05, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 10.22)],
+            timestamp: 10.22,
+            configuration: config
+        )
+        let lift = engine.processFrame(touches: [], timestamp: 10.26, configuration: config)
+        #expect(lift.outputs.isEmpty)
+
+        // Intervening multi-touch invalidates the pending tap set at 10.26
+        _ = engine.processFrame(
+            touches: [
+                TouchSample(id: 4, x: 0.45, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 10.30),
+                TouchSample(id: 5, x: 0.55, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 10.30),
+            ],
+            timestamp: 10.30,
+            configuration: config
+        )
+        _ = engine.processFrame(touches: [], timestamp: 10.34, configuration: config)
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 6, x: 0.05, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 10.40)],
+            timestamp: 10.40,
+            configuration: config
+        )
+        let liftAfterMulti = engine.processFrame(touches: [], timestamp: 10.44, configuration: config)
+        #expect(liftAfterMulti.outputs.isEmpty)
+    }
+
+    @Test("Global disable mid-slide emits edgeSlideEnded and non-finite/clock-reversed frames fail safely")
+    func globalDisableMidSlideAndMalformedFrames() {
+        var engine = TrackpadGestureEngine()
+        var config = EdgePadConfiguration.default
+
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 1, x: 0.96, y: 0.40, size: 1.0, phase: .makeTouch, timestamp: 5.00)],
+            timestamp: 5.00,
+            configuration: config
+        )
+        let active = engine.processFrame(
+            touches: [TouchSample(id: 1, x: 0.96, y: 0.50, size: 1.0, phase: .touching, timestamp: 5.04)],
+            timestamp: 5.04,
+            configuration: config
+        )
+        #expect(active.phase == .edgeActive(side: .right, touchID: 1, action: .volume))
+
+        // Disabling globally mid-slide must emit edgeSlideEnded so downstream scroll/haptics close cleanly
+        config.isEnabled = false
+        let disabled = engine.processFrame(
+            touches: [TouchSample(id: 1, x: 0.96, y: 0.55, size: 1.0, phase: .touching, timestamp: 5.08)],
+            timestamp: 5.08,
+            configuration: config
+        )
+        #expect(disabled.phase == .idle)
+        #expect(disabled.shouldFreezeCursor == false)
+        #expect(disabled.outputs == [.edgeSlideEnded(side: .right, action: .volume)])
+
+        // Re-enable: non-finite touch coordinates and negative size are ignored; NaN timestamp resets safely
+        config.isEnabled = true
+        let badTouch = engine.processFrame(
+            touches: [
+                TouchSample(id: 2, x: .nan, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 6.00),
+                TouchSample(id: 3, x: 0.96, y: .infinity, size: 1.0, phase: .makeTouch, timestamp: 6.00),
+                TouchSample(id: 4, x: 0.96, y: 0.50, size: -0.5, phase: .makeTouch, timestamp: 6.00),
+            ],
+            timestamp: 6.00,
+            configuration: config
+        )
+        #expect(badTouch.phase == .idle)
+        #expect(badTouch.filteredTouches.isEmpty)
+
+        // Backward timestamp jump invalidates stale pending double-tap instead of matching negative delta
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 5, x: 0.05, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 100.00)],
+            timestamp: 100.00,
+            configuration: config
+        )
+        _ = engine.processFrame(touches: [], timestamp: 100.05, configuration: config)
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 6, x: 0.05, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 1.00)],
+            timestamp: 1.00,
+            configuration: config
+        )
+        let afterClockJump = engine.processFrame(touches: [], timestamp: 1.05, configuration: config)
+        #expect(afterClockJump.outputs.isEmpty)
+
+        // Non-finite timestamp during an active slide emits edgeSlideEnded and resets cleanly
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 7, x: 0.96, y: 0.40, size: 1.0, phase: .makeTouch, timestamp: 2.00)],
+            timestamp: 2.00,
+            configuration: config
+        )
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 7, x: 0.96, y: 0.48, size: 1.0, phase: .touching, timestamp: 2.04)],
+            timestamp: 2.04,
+            configuration: config
+        )
+        let nanTs = engine.processFrame(
+            touches: [TouchSample(id: 7, x: 0.96, y: 0.52, size: 1.0, phase: .touching, timestamp: .nan)],
+            timestamp: .nan,
+            configuration: config
+        )
+        #expect(nanTs.phase == .idle)
+        #expect(nanTs.outputs == [.edgeSlideEnded(side: .right, action: .volume)])
+    }
+
+    @Test("Corner-only zone outside edge band handles tap, travel cancellation, and timeout; corrupt UserDefaults falls back cleanly")
+    func cornerOnlyZoneAndCorruptDefaultsFallback() throws {
+        var engine = TrackpadGestureEngine()
+        let config = EdgePadConfiguration.default
+
+        // x=0.14 is outside edgeZoneWidth (0.11) but inside cornerWidth (0.16)
+        let down = engine.processFrame(
+            touches: [TouchSample(id: 1, x: 0.14, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 1.00)],
+            timestamp: 1.00,
+            configuration: config
+        )
+        #expect(down.phase == .cornerCandidate(corner: .upperLeading, touchID: 1))
+        #expect(down.shouldFreezeCursor == true)
+
+        // Exceeding maxTapDuration disarms corner candidate
+        let timedOut = engine.processFrame(
+            touches: [TouchSample(id: 1, x: 0.14, y: 0.92, size: 1.0, phase: .touching, timestamp: 1.35)],
+            timestamp: 1.35,
+            configuration: config
+        )
+        #expect(timedOut.phase == .disarmed)
+        #expect(timedOut.shouldFreezeCursor == false)
+        _ = engine.processFrame(touches: [], timestamp: 1.40, configuration: config)
+
+        // Corrupt JSON in UserDefaults falls back to .default cleanly
+        let suiteName = "io.github.dadada98hu.edgepad.corrupt.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(Data("{not-valid-json".utf8), forKey: EdgePadConfigStorage.defaultsKey)
+        #expect(EdgePadConfigStorage.load(from: defaults) == .default)
+    }
 }

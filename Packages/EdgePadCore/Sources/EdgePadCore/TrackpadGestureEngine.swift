@@ -119,25 +119,37 @@ public struct TrackpadGestureEngine: Sendable {
         configuration rawConfig: EdgePadConfiguration
     ) -> FrameEvaluation {
         let config = rawConfig.clampedScalarsOnly()
-        guard config.isEnabled else {
+        guard config.isEnabled, timestamp.isFinite else {
+            var outputs: [GestureOutput] = []
+            if case .edgeActive(let side, _, let action) = phase {
+                outputs.append(.edgeSlideEnded(side: side, action: action))
+            }
             reset()
             return FrameEvaluation(
                 phase: .idle,
                 shouldFreezeCursor: false,
-                outputs: [],
+                outputs: outputs,
                 activeZone: nil,
                 filteredTouches: []
             )
         }
 
-        // 1. Filter out non-active contacts and obvious palm rests.
+        // 1. Filter out non-active contacts, malformed non-finite samples, and obvious palm rests.
         let activeTouches = rawTouches.filter { sample in
-            sample.isContactActive && sample.size <= config.maxPalmSize
+            sample.isContactActive &&
+            sample.x.isFinite &&
+            sample.y.isFinite &&
+            sample.size.isFinite &&
+            sample.size >= 0 &&
+            sample.size <= config.maxPalmSize
         }
 
-        // Expire stale pending double-tap if window elapsed.
-        if let pending = pendingCornerTap, (timestamp - pending.timestamp) > Self.doubleTapWindow {
-            pendingCornerTap = nil
+        // Expire stale (or clock-reversed) pending double-tap if window elapsed.
+        if let pending = pendingCornerTap {
+            let delta = timestamp - pending.timestamp
+            if delta < 0 || delta > Self.doubleTapWindow {
+                pendingCornerTap = nil
+            }
         }
 
         // 2. No active fingers on pad -> finalize any in-flight gesture and return to idle.
@@ -175,6 +187,7 @@ public struct TrackpadGestureEngine: Sendable {
                 let stillInCorner = detectCorner(x: track.lastX, y: track.lastY, config: config) == corner
                 if binding.isActive,
                    stillInCorner,
+                   duration >= 0,
                    duration <= Self.maxTapDuration,
                    track.maxTravel <= Self.maxTapTravel {
                     switch binding.trigger {
@@ -186,6 +199,7 @@ public struct TrackpadGestureEngine: Sendable {
                     case .doubleTap:
                         if let pending = pendingCornerTap,
                            pending.corner == corner,
+                           (timestamp - pending.timestamp) >= 0,
                            (timestamp - pending.timestamp) <= Self.doubleTapWindow {
                             pendingCornerTap = nil
                             outputs.append(.cornerTriggered(corner: corner, action: binding.action))
@@ -201,6 +215,7 @@ public struct TrackpadGestureEngine: Sendable {
                let tf = threeFingerTrack,
                tf.maxFingerCount == 3,
                !tf.exceededTravel,
+               (timestamp - tf.startTimestamp) >= 0,
                (timestamp - tf.startTimestamp) <= Self.threeFingerMaxDuration {
                 outputs.append(.threeFingerMiddleClick)
             }
@@ -235,100 +250,77 @@ public struct TrackpadGestureEngine: Sendable {
             outputs.append(.edgeSlideEnded(side: side, action: action))
         }
         singleTrack = nil
+        pendingCornerTap = nil
 
-        if config.threeFingerMiddleClickEnabled {
+        if config.threeFingerMiddleClickEnabled && (activeTouches.count == 2 || activeTouches.count == 3) {
             let canStartFreshThreeFinger = isFreshMultiTouchCandidate(phase) || (
                 phase == .disarmed &&
-                firstFingerTimestamp.map { (timestamp - $0) <= 0.12 } == true
+                firstFingerTimestamp.map {
+                    let dt = timestamp - $0
+                    return dt >= 0 && dt <= 0.12
+                } == true
             )
 
-            if activeTouches.count == 3 {
-                if var tf = threeFingerTrack {
-                    tf.maxFingerCount = max(tf.maxFingerCount, 3)
-                    for sample in activeTouches {
-                        if let origin = tf.origins[sample.id] {
-                            let dist = hypot(sample.x - origin.x, sample.y - origin.y)
-                            if dist > Self.threeFingerMaxTravel {
-                                tf.exceededTravel = true
-                            }
-                        } else {
-                            tf.origins[sample.id] = TouchPoint(x: sample.x, y: sample.y)
+            if var tf = threeFingerTrack {
+                tf.maxFingerCount = max(tf.maxFingerCount, activeTouches.count)
+                for sample in activeTouches {
+                    if let origin = tf.origins[sample.id] {
+                        if hypot(sample.x - origin.x, sample.y - origin.y) > Self.threeFingerMaxTravel {
+                            tf.exceededTravel = true
                         }
-                    }
-                    if tf.exceededTravel || (timestamp - tf.startTimestamp) > Self.threeFingerMaxDuration {
-                        threeFingerTrack = nil
-                        phase = .disarmed
                     } else {
-                        threeFingerTrack = tf
-                        phase = .threeFingerCandidate
+                        tf.origins[sample.id] = TouchPoint(x: sample.x, y: sample.y)
                     }
-                } else if canStartFreshThreeFinger {
-                    var origins: [Int32: TouchPoint] = [:]
-                    if let first = firstFingerOrigin {
-                        origins[first.id] = first.point
-                    }
-                    for sample in activeTouches where origins[sample.id] == nil {
-                        origins[sample.id] = TouchPoint(x: sample.x, y: sample.y)
-                    }
-                    threeFingerTrack = ThreeFingerTrack(
-                        startTimestamp: firstFingerTimestamp ?? timestamp,
-                        origins: origins,
-                        maxFingerCount: 3,
-                        exceededTravel: false
-                    )
-                    phase = .threeFingerCandidate
-                } else {
-                    threeFingerTrack = nil
-                    phase = .disarmed
                 }
-            } else if activeTouches.count == 2 {
-                if var tf = threeFingerTrack {
-                    for sample in activeTouches {
-                        if let origin = tf.origins[sample.id] {
-                            let dist = hypot(sample.x - origin.x, sample.y - origin.y)
-                            if dist > Self.threeFingerMaxTravel {
-                                tf.exceededTravel = true
-                            }
-                        } else {
-                            tf.origins[sample.id] = TouchPoint(x: sample.x, y: sample.y)
+                let elapsed = timestamp - tf.startTimestamp
+                if tf.exceededTravel || elapsed < 0 || elapsed > Self.threeFingerMaxDuration {
+                    threeFingerTrack = nil
+                    phase = .disarmed
+                } else {
+                    threeFingerTrack = tf
+                    phase = .threeFingerCandidate
+                }
+            } else if canStartFreshThreeFinger {
+                let startTimestamp = firstFingerTimestamp ?? timestamp
+                var origins: [Int32: TouchPoint] = [:]
+                if let first = firstFingerOrigin {
+                    origins[first.id] = first.point
+                }
+                var exceededTravel = false
+                for sample in activeTouches {
+                    if let origin = origins[sample.id] {
+                        if hypot(sample.x - origin.x, sample.y - origin.y) > Self.threeFingerMaxTravel {
+                            exceededTravel = true
                         }
-                    }
-                    if tf.exceededTravel || (timestamp - tf.startTimestamp) > Self.threeFingerMaxDuration {
-                        threeFingerTrack = nil
-                        phase = .disarmed
                     } else {
-                        threeFingerTrack = tf
-                        phase = .threeFingerCandidate
-                    }
-                } else if canStartFreshThreeFinger {
-                    // Two fingers landed together (or shortly after finger 1); might transition to 3-finger tap.
-                    var origins: [Int32: TouchPoint] = [:]
-                    if let first = firstFingerOrigin {
-                        origins[first.id] = first.point
-                    }
-                    for sample in activeTouches where origins[sample.id] == nil {
                         origins[sample.id] = TouchPoint(x: sample.x, y: sample.y)
                     }
+                }
+                let elapsed = timestamp - startTimestamp
+                if exceededTravel || elapsed < 0 || elapsed > Self.threeFingerMaxDuration {
+                    threeFingerTrack = nil
+                    phase = .disarmed
+                } else {
                     threeFingerTrack = ThreeFingerTrack(
-                        startTimestamp: firstFingerTimestamp ?? timestamp,
+                        startTimestamp: startTimestamp,
                         origins: origins,
-                        maxFingerCount: 2,
+                        maxFingerCount: activeTouches.count,
                         exceededTravel: false
                     )
                     phase = .threeFingerCandidate
-                } else {
-                    threeFingerTrack = nil
-                    phase = .disarmed
                 }
             } else {
-                // 4+ fingers -> cancel 3-finger candidate.
                 threeFingerTrack = nil
                 phase = .disarmed
             }
         } else {
+            // 4+ fingers or feature disabled -> cancel 3-finger candidate.
             threeFingerTrack = nil
             phase = .disarmed
         }
+        // Consume staggered-entry seed so a cancelled drag or 4-finger gesture can never resurrect.
+        firstFingerTimestamp = nil
+        firstFingerOrigin = nil
 
         return FrameEvaluation(
             phase: phase,
@@ -355,12 +347,18 @@ public struct TrackpadGestureEngine: Sendable {
     ) -> FrameEvaluation {
         // If we are lifting from a 3-finger tap (3 -> 2 -> 1 -> 0), keep tracking until 0 fingers.
         if phase == .threeFingerCandidate, let tf = threeFingerTrack, tf.maxFingerCount == 3 {
-            if let origin = tf.origins[finger.id] {
-                let dist = hypot(finger.x - origin.x, finger.y - origin.y)
-                if dist > Self.threeFingerMaxTravel || (timestamp - tf.startTimestamp) > Self.threeFingerMaxDuration {
+            let elapsed = timestamp - tf.startTimestamp
+            if !config.threeFingerMiddleClickEnabled || elapsed < 0 || elapsed > Self.threeFingerMaxDuration {
+                threeFingerTrack = nil
+                phase = .disarmed
+            } else if let origin = tf.origins[finger.id] {
+                if hypot(finger.x - origin.x, finger.y - origin.y) > Self.threeFingerMaxTravel {
                     threeFingerTrack = nil
                     phase = .disarmed
                 }
+            } else {
+                threeFingerTrack = nil
+                phase = .disarmed
             }
             return FrameEvaluation(
                 phase: phase,
@@ -413,6 +411,7 @@ public struct TrackpadGestureEngine: Sendable {
             }
 
             // Finger started in normal center area -> disarm for the entire stroke.
+            pendingCornerTap = nil
             phase = .disarmed
             return FrameEvaluation(
                 phase: .disarmed,
@@ -426,6 +425,8 @@ public struct TrackpadGestureEngine: Sendable {
             guard touchID == finger.id, var track = singleTrack else {
                 phase = .disarmed
                 singleTrack = nil
+                firstFingerTimestamp = nil
+                firstFingerOrigin = nil
                 return FrameEvaluation(
                     phase: .disarmed,
                     shouldFreezeCursor: false,
@@ -449,6 +450,9 @@ public struct TrackpadGestureEngine: Sendable {
                 let absDy = abs(dyFromStart)
                 let binding = config.binding(for: side)
                 if binding.action != .disabled && absDy >= absDx * config.verticalDominanceRatio {
+                    pendingCornerTap = nil
+                    firstFingerTimestamp = nil
+                    firstFingerOrigin = nil
                     phase = .edgeActive(side: side, touchID: finger.id, action: binding.action)
                     let signedDelta = (binding.inverted ? -dyFromStart : dyFromStart) * binding.sensitivity
                     let outputs: [GestureOutput] = abs(signedDelta) > 0.0001
@@ -465,6 +469,8 @@ public struct TrackpadGestureEngine: Sendable {
                     // User moved horizontally inward -> immediately release to normal cursor motion.
                     phase = .disarmed
                     singleTrack = nil
+                    firstFingerTimestamp = nil
+                    firstFingerOrigin = nil
                     return FrameEvaluation(
                         phase: .disarmed,
                         shouldFreezeCursor: false,
@@ -475,10 +481,12 @@ public struct TrackpadGestureEngine: Sendable {
                 }
             }
 
-            if elapsed > Self.edgeArmedTimeout {
+            if elapsed < 0 || elapsed > Self.edgeArmedTimeout {
                 // Resting finger on edge without sliding -> auto-release cursor freeze.
                 phase = .disarmed
                 singleTrack = nil
+                firstFingerTimestamp = nil
+                firstFingerOrigin = nil
                 return FrameEvaluation(
                     phase: .disarmed,
                     shouldFreezeCursor: false,
@@ -564,6 +572,8 @@ public struct TrackpadGestureEngine: Sendable {
             guard touchID == finger.id, var track = singleTrack else {
                 phase = .disarmed
                 singleTrack = nil
+                firstFingerTimestamp = nil
+                firstFingerOrigin = nil
                 return FrameEvaluation(
                     phase: .disarmed,
                     shouldFreezeCursor: false,
@@ -579,9 +589,12 @@ public struct TrackpadGestureEngine: Sendable {
             track.maxTravel = max(track.maxTravel, travel)
             singleTrack = track
 
-            if travel > Self.maxTapTravel || (timestamp - track.startTimestamp) > Self.maxTapDuration {
+            let elapsed = timestamp - track.startTimestamp
+            if travel > Self.maxTapTravel || elapsed < 0 || elapsed > Self.maxTapDuration {
                 phase = .disarmed
                 singleTrack = nil
+                firstFingerTimestamp = nil
+                firstFingerOrigin = nil
                 return FrameEvaluation(
                     phase: .disarmed,
                     shouldFreezeCursor: false,
@@ -602,6 +615,16 @@ public struct TrackpadGestureEngine: Sendable {
         case .threeFingerCandidate, .disarmed:
             phase = .disarmed
             threeFingerTrack = nil
+            if let first = firstFingerOrigin, let firstTS = firstFingerTimestamp {
+                let elapsed = timestamp - firstTS
+                let dist = first.id == finger.id
+                    ? hypot(finger.x - first.point.x, finger.y - first.point.y)
+                    : .infinity
+                if elapsed < 0 || elapsed > 0.12 || dist > Self.threeFingerMaxTravel {
+                    firstFingerTimestamp = nil
+                    firstFingerOrigin = nil
+                }
+            }
             return FrameEvaluation(
                 phase: .disarmed,
                 shouldFreezeCursor: false,

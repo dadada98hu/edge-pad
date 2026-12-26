@@ -673,6 +673,48 @@ struct EdgePadCoreTests {
         )
         let liftAfterMulti = engine.processFrame(touches: [], timestamp: 10.44, configuration: config)
         #expect(liftAfterMulti.outputs.isEmpty)
+
+        // Intervening same-corner drag to center (.cornerCandidate -> .disarmed) invalidates the pending tap set at 10.44
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 7, x: 0.14, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 10.50)],
+            timestamp: 10.50,
+            configuration: config
+        )
+        let draggedOut = engine.processFrame(
+            touches: [TouchSample(id: 7, x: 0.55, y: 0.50, size: 1.0, phase: .touching, timestamp: 10.55)],
+            timestamp: 10.55,
+            configuration: config
+        )
+        #expect(draggedOut.phase == .disarmed)
+        _ = engine.processFrame(touches: [], timestamp: 10.58, configuration: config)
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 8, x: 0.05, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 10.65)],
+            timestamp: 10.65,
+            configuration: config
+        )
+        let liftAfterCornerDrag = engine.processFrame(touches: [], timestamp: 10.69, configuration: config)
+        #expect(liftAfterCornerDrag.outputs.isEmpty)
+
+        // Intervening opposite-edge horizontal inward swipe (.edgeArmed -> .disarmed) invalidates the pending tap set at 10.69
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 9, x: 0.95, y: 0.50, size: 1.0, phase: .makeTouch, timestamp: 10.74)],
+            timestamp: 10.74,
+            configuration: config
+        )
+        let inwardSwipe = engine.processFrame(
+            touches: [TouchSample(id: 9, x: 0.70, y: 0.50, size: 1.0, phase: .touching, timestamp: 10.78)],
+            timestamp: 10.78,
+            configuration: config
+        )
+        #expect(inwardSwipe.phase == .disarmed)
+        _ = engine.processFrame(touches: [], timestamp: 10.80, configuration: config)
+        _ = engine.processFrame(
+            touches: [TouchSample(id: 10, x: 0.05, y: 0.92, size: 1.0, phase: .makeTouch, timestamp: 10.88)],
+            timestamp: 10.88,
+            configuration: config
+        )
+        let liftAfterOppositeEdge = engine.processFrame(touches: [], timestamp: 10.92, configuration: config)
+        #expect(liftAfterOppositeEdge.outputs.isEmpty)
     }
 
     @Test("Global disable mid-slide emits edgeSlideEnded and non-finite/clock-reversed frames fail safely")

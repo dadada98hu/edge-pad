@@ -261,6 +261,19 @@ public struct TrackpadGestureEngine: Sendable {
                 } == true
             )
 
+            if threeFingerTrack == nil, canStartFreshThreeFinger {
+                var origins: [Int32: TouchPoint] = [:]
+                if let first = firstFingerOrigin {
+                    origins[first.id] = first.point
+                }
+                threeFingerTrack = ThreeFingerTrack(
+                    startTimestamp: firstFingerTimestamp ?? timestamp,
+                    origins: origins,
+                    maxFingerCount: activeTouches.count,
+                    exceededTravel: false
+                )
+            }
+
             if var tf = threeFingerTrack {
                 tf.maxFingerCount = max(tf.maxFingerCount, activeTouches.count)
                 for sample in activeTouches {
@@ -280,37 +293,7 @@ public struct TrackpadGestureEngine: Sendable {
                     threeFingerTrack = tf
                     phase = .threeFingerCandidate
                 }
-            } else if canStartFreshThreeFinger {
-                let startTimestamp = firstFingerTimestamp ?? timestamp
-                var origins: [Int32: TouchPoint] = [:]
-                if let first = firstFingerOrigin {
-                    origins[first.id] = first.point
-                }
-                var exceededTravel = false
-                for sample in activeTouches {
-                    if let origin = origins[sample.id] {
-                        if hypot(sample.x - origin.x, sample.y - origin.y) > Self.threeFingerMaxTravel {
-                            exceededTravel = true
-                        }
-                    } else {
-                        origins[sample.id] = TouchPoint(x: sample.x, y: sample.y)
-                    }
-                }
-                let elapsed = timestamp - startTimestamp
-                if exceededTravel || elapsed < 0 || elapsed > Self.threeFingerMaxDuration {
-                    threeFingerTrack = nil
-                    phase = .disarmed
-                } else {
-                    threeFingerTrack = ThreeFingerTrack(
-                        startTimestamp: startTimestamp,
-                        origins: origins,
-                        maxFingerCount: activeTouches.count,
-                        exceededTravel: false
-                    )
-                    phase = .threeFingerCandidate
-                }
             } else {
-                threeFingerTrack = nil
                 phase = .disarmed
             }
         } else {
@@ -376,6 +359,9 @@ public struct TrackpadGestureEngine: Sendable {
 
             let edge = detectEnabledEdge(x: finger.x, config: config)
             let corner = detectEnabledCorner(x: finger.x, y: finger.y, config: config)
+            if corner != pendingCornerTap?.corner {
+                pendingCornerTap = nil
+            }
 
             if edge != nil || corner != nil {
                 singleTrack = SingleFingerTrack(
@@ -411,7 +397,6 @@ public struct TrackpadGestureEngine: Sendable {
             }
 
             // Finger started in normal center area -> disarm for the entire stroke.
-            pendingCornerTap = nil
             phase = .disarmed
             return FrameEvaluation(
                 phase: .disarmed,
@@ -423,17 +408,7 @@ public struct TrackpadGestureEngine: Sendable {
 
         case .edgeArmed(let side, let touchID):
             guard touchID == finger.id, var track = singleTrack else {
-                phase = .disarmed
-                singleTrack = nil
-                firstFingerTimestamp = nil
-                firstFingerOrigin = nil
-                return FrameEvaluation(
-                    phase: .disarmed,
-                    shouldFreezeCursor: false,
-                    outputs: [],
-                    activeZone: nil,
-                    filteredTouches: [finger]
-                )
+                return disarmSingleTouch(finger: finger, activeZone: nil)
             }
 
             let dxFromStart = finger.x - track.startX
@@ -467,33 +442,13 @@ public struct TrackpadGestureEngine: Sendable {
                     )
                 } else {
                     // User moved horizontally inward -> immediately release to normal cursor motion.
-                    phase = .disarmed
-                    singleTrack = nil
-                    firstFingerTimestamp = nil
-                    firstFingerOrigin = nil
-                    return FrameEvaluation(
-                        phase: .disarmed,
-                        shouldFreezeCursor: false,
-                        outputs: [],
-                        activeZone: .center,
-                        filteredTouches: [finger]
-                    )
+                    return disarmSingleTouch(finger: finger)
                 }
             }
 
             if elapsed < 0 || elapsed > Self.edgeArmedTimeout {
                 // Resting finger on edge without sliding -> auto-release cursor freeze.
-                phase = .disarmed
-                singleTrack = nil
-                firstFingerTimestamp = nil
-                firstFingerOrigin = nil
-                return FrameEvaluation(
-                    phase: .disarmed,
-                    shouldFreezeCursor: false,
-                    outputs: [],
-                    activeZone: .center,
-                    filteredTouches: [finger]
-                )
+                return disarmSingleTouch(finger: finger)
             }
 
             return FrameEvaluation(
@@ -506,14 +461,10 @@ public struct TrackpadGestureEngine: Sendable {
 
         case .edgeActive(let side, let touchID, let action):
             guard touchID == finger.id, var track = singleTrack else {
-                phase = .disarmed
-                singleTrack = nil
-                return FrameEvaluation(
-                    phase: .disarmed,
-                    shouldFreezeCursor: false,
-                    outputs: [.edgeSlideEnded(side: side, action: action)],
+                return disarmSingleTouch(
+                    finger: finger,
                     activeZone: nil,
-                    filteredTouches: [finger]
+                    outputs: [.edgeSlideEnded(side: side, action: action)]
                 )
             }
 
@@ -526,27 +477,17 @@ public struct TrackpadGestureEngine: Sendable {
             }
 
             guard insideHysteresis else {
-                phase = .disarmed
-                singleTrack = nil
-                return FrameEvaluation(
-                    phase: .disarmed,
-                    shouldFreezeCursor: false,
-                    outputs: [.edgeSlideEnded(side: side, action: action)],
-                    activeZone: .center,
-                    filteredTouches: [finger]
+                return disarmSingleTouch(
+                    finger: finger,
+                    outputs: [.edgeSlideEnded(side: side, action: action)]
                 )
             }
 
             let binding = config.binding(for: side)
             guard binding.action == action && binding.action != .disabled else {
-                phase = .disarmed
-                singleTrack = nil
-                return FrameEvaluation(
-                    phase: .disarmed,
-                    shouldFreezeCursor: false,
-                    outputs: [.edgeSlideEnded(side: side, action: action)],
-                    activeZone: .center,
-                    filteredTouches: [finger]
+                return disarmSingleTouch(
+                    finger: finger,
+                    outputs: [.edgeSlideEnded(side: side, action: action)]
                 )
             }
 
@@ -570,17 +511,7 @@ public struct TrackpadGestureEngine: Sendable {
 
         case .cornerCandidate(let corner, let touchID):
             guard touchID == finger.id, var track = singleTrack else {
-                phase = .disarmed
-                singleTrack = nil
-                firstFingerTimestamp = nil
-                firstFingerOrigin = nil
-                return FrameEvaluation(
-                    phase: .disarmed,
-                    shouldFreezeCursor: false,
-                    outputs: [],
-                    activeZone: nil,
-                    filteredTouches: [finger]
-                )
+                return disarmSingleTouch(finger: finger, activeZone: nil)
             }
 
             let travel = hypot(finger.x - track.startX, finger.y - track.startY)
@@ -591,17 +522,7 @@ public struct TrackpadGestureEngine: Sendable {
 
             let elapsed = timestamp - track.startTimestamp
             if travel > Self.maxTapTravel || elapsed < 0 || elapsed > Self.maxTapDuration {
-                phase = .disarmed
-                singleTrack = nil
-                firstFingerTimestamp = nil
-                firstFingerOrigin = nil
-                return FrameEvaluation(
-                    phase: .disarmed,
-                    shouldFreezeCursor: false,
-                    outputs: [],
-                    activeZone: .center,
-                    filteredTouches: [finger]
-                )
+                return disarmSingleTouch(finger: finger)
             }
 
             return FrameEvaluation(
@@ -633,6 +554,25 @@ public struct TrackpadGestureEngine: Sendable {
                 filteredTouches: [finger]
             )
         }
+    }
+
+    private mutating func disarmSingleTouch(
+        finger: TouchSample,
+        activeZone: TrackpadZone? = .center,
+        outputs: [GestureOutput] = []
+    ) -> FrameEvaluation {
+        phase = .disarmed
+        singleTrack = nil
+        pendingCornerTap = nil
+        firstFingerTimestamp = nil
+        firstFingerOrigin = nil
+        return FrameEvaluation(
+            phase: .disarmed,
+            shouldFreezeCursor: false,
+            outputs: outputs,
+            activeZone: activeZone,
+            filteredTouches: [finger]
+        )
     }
 
     // MARK: - Zone Detection

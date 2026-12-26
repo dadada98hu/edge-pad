@@ -118,6 +118,11 @@ final class EdgePadCoordinator {
         self.userDefaults = userDefaults
         self.configuration = EdgePadConfigStorage.load(from: userDefaults)
         self.hasCompletedInitialSetup = userDefaults.bool(forKey: Self.setupCompletedDefaultsKey)
+        keepAwakeController.onStateChanged = { [weak self] active, duration, expiry in
+            self?.isKeepAwakeActive = active
+            self?.activeKeepAwakeDuration = duration
+            self?.keepAwakeExpiryDate = expiry
+        }
         refreshLoginItemState()
         refreshSystemSnapshots()
     }
@@ -226,10 +231,10 @@ final class EdgePadCoordinator {
                     self?.stopCleanMode(showHUD: true)
                 }
             },
-            onCleanModeEscProgress: { [weak self] count in
+            onCleanModeEscProgress: { [weak self] remainingExpiries in
                 Task { @MainActor in
                     guard let self, self.isCleanModeActive else { return }
-                    self.cleanModeOverlay.updateEscProgress(count)
+                    self.cleanModeOverlay.updateEscProgress(remainingExpiries: remainingExpiries)
                     self.performActionHaptic()
                 }
             },
@@ -317,12 +322,6 @@ final class EdgePadCoordinator {
         brightnessController.onDisplaysChanged = { [weak self] in
             guard let self else { return }
             self.brightnessStatus = self.brightnessController.currentBrightness()
-        }
-
-        keepAwakeController.onStateChanged = { [weak self] active, duration, expiry in
-            self?.isKeepAwakeActive = active
-            self?.activeKeepAwakeDuration = duration
-            self?.keepAwakeExpiryDate = expiry
         }
 
         frontmostWatcher.onAppChanged = { [weak self] info in
@@ -494,7 +493,7 @@ final class EdgePadCoordinator {
         guard !trimmed.isEmpty, !configuration.excludedBundleIDs.contains(trimmed) else { return }
         configuration.excludedBundleIDs.append(trimmed)
         if let undoManager {
-            undoManager.registerUndo(withTarget: self) { target in
+            undoManager.registerUndo(withTarget: self) { [weak undoManager] target in
                 target.removeExcludedBundleID(trimmed, undoManager: undoManager)
             }
             if !undoManager.isUndoing && !undoManager.isRedoing {
@@ -504,11 +503,12 @@ final class EdgePadCoordinator {
     }
 
     func removeExcludedBundleID(_ bundleID: String, undoManager: UndoManager? = nil) {
-        guard configuration.excludedBundleIDs.contains(bundleID) else { return }
-        configuration.excludedBundleIDs.removeAll { $0 == bundleID }
+        let trimmed = bundleID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, configuration.excludedBundleIDs.contains(trimmed) else { return }
+        configuration.excludedBundleIDs.removeAll { $0 == trimmed }
         if let undoManager {
-            undoManager.registerUndo(withTarget: self) { target in
-                target.addExcludedBundleID(bundleID, undoManager: undoManager)
+            undoManager.registerUndo(withTarget: self) { [weak undoManager] target in
+                target.addExcludedBundleID(trimmed, undoManager: undoManager)
             }
             if !undoManager.isUndoing && !undoManager.isRedoing {
                 undoManager.setActionName(String(localized: "Remove Excluded App"))
@@ -519,11 +519,13 @@ final class EdgePadCoordinator {
     private func registerConfigurationUndo(previous: EdgePadConfiguration, actionName: String, undoManager: UndoManager?) {
         guard let undoManager else { return }
         let current = configuration
-        undoManager.registerUndo(withTarget: self) { target in
+        undoManager.registerUndo(withTarget: self) { [weak undoManager] target in
             target.configuration = previous
             target.registerConfigurationUndo(previous: current, actionName: actionName, undoManager: undoManager)
         }
-        undoManager.setActionName(actionName)
+        if !undoManager.isUndoing && !undoManager.isRedoing {
+            undoManager.setActionName(actionName)
+        }
     }
 
     func activateKeepAwake(duration: KeepAwakeDuration) {
@@ -700,8 +702,7 @@ final class EdgePadCoordinator {
     }
 
     func copyDiagnosticsToPasteboard() {
-        let liveFrames = runtimeBridge?.totalFramesProcessed ?? totalFramesProcessed
-        totalFramesProcessed = liveFrames
+        refreshDiagnosticsSnapshot()
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.0"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0"
         let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
@@ -709,7 +710,7 @@ final class EdgePadCoordinator {
             "EdgePad \(version) (Build \(build)) · macOS \(osVersion)",
             "Monitor: \(monitorStatusMessage)",
             "Trackpads: \(detectedTrackpads.count), Filtered Sensors: \(ignoredSensors.count)",
-            "Frames Processed: \(liveFrames)",
+            "Frames Processed: \(totalFramesProcessed)",
             "Accessibility: \(isAccessibilityGranted), EventTap: \(isEventTapActive)",
             "Audio: \(audioStatus.deviceName) (\(Int((audioStatus.volume * 100).rounded()))%, muted=\(audioStatus.isMuted), controllable=\(audioStatus.isControllable))",
             "Brightness: \(brightnessStatus.backendDescription) (\(Int((brightnessStatus.brightness * 100).rounded()))%)",

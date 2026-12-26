@@ -122,13 +122,13 @@ struct EdgePadAppTests {
         #expect(recordedOutputs.withLock { $0.last } == .edgeSlideEnded(side: .left, action: .brightness))
     }
 
-    @Test("CursorFreezeTapState watchdog, synthetic pass-through, AZERTY Cmd+Opt+Q, Esc progress & deadline unlock")
+    @Test("CursorFreezeTapState watchdog, synthetic pass-through, AZERTY Cmd+Opt+Q, Esc sliding-window progress & deadline unlock")
     func tapStateSafetyInvariants() {
-        let escProgress = OSAllocatedUnfairLock<[Int]>(initialState: [])
+        let escExpiriesHistory = OSAllocatedUnfairLock<[[CFTimeInterval]]>(initialState: [])
         let state = CursorFreezeTapState(
             onCleanModeUnlockRequested: {},
-            onCleanModeEscProgress: { count in
-                escProgress.withLock { $0.append(count) }
+            onCleanModeEscProgress: { expiries in
+                escExpiriesHistory.withLock { $0.append(expiries) }
             }
         )
         let anchor = CGPoint(x: 420, y: 310)
@@ -164,7 +164,19 @@ struct EdgePadAppTests {
         #expect(state.evaluateEvent(type: .keyDown, now: 33.2, keyCode: 53, isAutorepeat: true) == .suppress)
         #expect(state.evaluateEvent(type: .keyDown, now: 33.4, keyCode: 53, isAutorepeat: false) == .suppress)
         #expect(state.evaluateEvent(type: .keyDown, now: 33.8, keyCode: 53, isAutorepeat: false) == .unlockCleanModeAndSuppress)
-        #expect(escProgress.withLock { $0 } == [1, 1, 2])
+        let recordedExpiries = escExpiriesHistory.withLock { $0 }
+        #expect(recordedExpiries.map(\.count) == [1, 1, 2])
+        #expect(abs(recordedExpiries[2][0] - 1.6) < 0.01 && abs(recordedExpiries[2][1] - 2.0) < 0.01)
+
+        // Slow 1.2s-spaced Esc presses: press 1 expires at 37.0 so press 3 at 37.4 reports [0.8, 2.0] (never stale 2/3 forever)
+        escExpiriesHistory.withLock { $0.removeAll() }
+        state.setCleanModeActive(true, durationSeconds: 60, now: 35.0)
+        #expect(state.evaluateEvent(type: .keyDown, now: 35.0, keyCode: 53, isAutorepeat: false) == .suppress)
+        #expect(state.evaluateEvent(type: .keyDown, now: 36.2, keyCode: 53, isAutorepeat: false) == .suppress)
+        #expect(state.evaluateEvent(type: .keyDown, now: 37.4, keyCode: 53, isAutorepeat: false) == .suppress)
+        let slowExpiries = escExpiriesHistory.withLock { $0 }
+        #expect(slowExpiries.count == 3)
+        #expect(abs(slowExpiries[2][0] - 0.8) < 0.01 && abs(slowExpiries[2][1] - 2.0) < 0.01)
 
         // 5) Clean Mode Cmd+Opt+Q unlocks on ANSI QWERTY (keyCode 12) AND international layouts (e.g. French AZERTY keyCode 0, char "q")
         state.setCleanModeActive(true, durationSeconds: 60, now: 40.0)
@@ -258,8 +270,21 @@ struct EdgePadAppTests {
         #expect(coord.configuration.excludedBundleIDs == ["org.blenderfoundation.blender"])
         #expect(coord.configuration.leftEdge.action == .disabled)
 
-        coord.removeExcludedBundleID("org.blenderfoundation.blender")
+        // Repeated add/remove (including whitespace-padded remove) + multi-round Undo/Redo consistency
+        undoManager.beginUndoGrouping()
+        coord.removeExcludedBundleID("  org.blenderfoundation.blender  ", undoManager: undoManager)
+        undoManager.endUndoGrouping()
         #expect(coord.configuration.excludedBundleIDs.isEmpty)
+        undoManager.undo()
+        #expect(coord.configuration.excludedBundleIDs == ["org.blenderfoundation.blender"])
+        undoManager.redo()
+        #expect(coord.configuration.excludedBundleIDs.isEmpty)
+
+        // Cold-start Keep Awake state binding works before coordinator.start() is ever called
+        coord.toggleKeepAwake()
+        #expect(coord.isKeepAwakeActive)
+        coord.toggleKeepAwake()
+        #expect(!coord.isKeepAwakeActive)
 
         #expect(!coord.hasCompletedInitialSetup)
         coord.markInitialSetupCompleted()
@@ -339,43 +364,157 @@ struct EdgePadAppTests {
         #expect(decoded[0].id == 2)
     }
 
-    @Test("Concurrent HID frame & EventTap evaluation stress test remains race-free")
+    @Test("SystemAudioController.resolveToggleMute protects nil volume and unmutes 0% USB DACs without hardware Mute")
+    @MainActor
+    func audioToggleMuteResolutionEdgeCases() {
+        // 1) Transient nil readVolume during unmute MUST NOT overwrite user's real volume with 1/16
+        var wroteFloor = false
+        let nilVolRes = SystemAudioController.resolveToggleMute(
+            currentVolume: nil,
+            nextMuted: false,
+            hasVolumeTarget: true,
+            hardwareMuteChanged: true,
+            writeFloorVolume: {
+                wroteFloor = true
+                return 1.0 / 16.0
+            },
+            queryFallbackMuted: { _ in false }
+        )
+        #expect(!wroteFloor)
+        #expect(!nilVolRes.shouldPostHIDMuteKey)
+        #expect(!nilVolRes.effectiveMuted)
+
+        // 2) USB DAC without hardware Mute at 0% lifts to 1/16 directly via CoreAudio without HID fallback
+        wroteFloor = false
+        let usbDacRes = SystemAudioController.resolveToggleMute(
+            currentVolume: 0.0,
+            nextMuted: false,
+            hasVolumeTarget: true,
+            hardwareMuteChanged: false,
+            writeFloorVolume: {
+                wroteFloor = true
+                return 1.0 / 16.0
+            },
+            queryFallbackMuted: { ($0 ?? 1.0) <= 0.001 }
+        )
+        #expect(wroteFloor)
+        #expect(!usbDacRes.shouldPostHIDMuteKey)
+        #expect(!usbDacRes.effectiveMuted)
+        #expect(abs(usbDacRes.resolvedVolume - (1.0 / 16.0)) < 0.0001)
+
+        // 3) If CoreAudio write fails at 0% on a device without hardware Mute, report still-muted honestly
+        let failedWriteRes = SystemAudioController.resolveToggleMute(
+            currentVolume: 0.0,
+            nextMuted: false,
+            hasVolumeTarget: true,
+            hardwareMuteChanged: false,
+            writeFloorVolume: { nil },
+            queryFallbackMuted: { ($0 ?? 1.0) <= 0.001 }
+        )
+        #expect(failedWriteRes.shouldPostHIDMuteKey)
+        #expect(failedWriteRes.effectiveMuted)
+        #expect(failedWriteRes.resolvedVolume == 0.0)
+    }
+
+    @Test("Concurrent HID scroll frames & pause transitions preserve strict slide-end ordering and zero stale cursor freeze")
     func concurrentBridgeAndTapStressTest() async {
+        struct OrderingMetrics {
+            var isBridgePausedForAssertion = false
+            var openSlide = false
+            var deltaWhilePaused = 0
+            var duplicateEndWithoutSlide = 0
+            var frozenWhilePaused = 0
+            var totalDeltas = 0
+            var totalEnds = 0
+            var lastFreezeTimestamp: CFTimeInterval = 0
+        }
+
+        let metrics = OSAllocatedUnfairLock(initialState: OrderingMetrics())
         let tapState = CursorFreezeTapState(onCleanModeUnlockRequested: {})
         let bridge = GestureRuntimeBridge(
             onFreezeChanged: { frozen, ts in
                 tapState.setCursorFrozen(frozen, timestamp: ts)
+                metrics.withLock { $0.lastFreezeTimestamp = ts }
             },
-            onOutputs: { _ in }
+            onOutputs: { outputs in
+                metrics.withLock { m in
+                    for output in outputs {
+                        switch output {
+                        case .edgeSlideDelta:
+                            m.totalDeltas += 1
+                            if m.isBridgePausedForAssertion {
+                                m.deltaWhilePaused += 1
+                            }
+                            m.openSlide = true
+                        case .edgeSlideEnded:
+                            m.totalEnds += 1
+                            if !m.openSlide {
+                                m.duplicateEndWithoutSlide += 1
+                            }
+                            m.openSlide = false
+                        default:
+                            break
+                        }
+                    }
+                }
+            }
         )
 
+        var scrollConfig = EdgePadConfiguration.default
+        scrollConfig.rightEdge.action = .scroll
+        bridge.updateConfiguration(scrollConfig)
+
+        let anchor = CGPoint(x: 100, y: 200)
         await withTaskGroup(of: Void.self) { group in
             group.addTask {
-                for i in 0..<500 {
+                for i in 0..<600 {
                     let t = Double(i) * 0.008
-                    bridge.handleRawTouches(
-                        deviceKey: 0x1000,
-                        [TouchSample(id: 1, x: 0.96, y: 0.30 + Double(i % 50) * 0.01, size: 1.0, phase: .touching, timestamp: t)],
-                        timestamp: t,
-                        now: t
-                    )
+                    let step = i % 40
+                    if step == 39 {
+                        bridge.handleRawTouches(deviceKey: 0x1000, [], timestamp: t, now: t)
+                    } else {
+                        let phase: TouchPhase = (step == 0) ? .makeTouch : .touching
+                        let y = 0.25 + Double(step) * 0.015
+                        bridge.handleRawTouches(
+                            deviceKey: 0x1000,
+                            [TouchSample(id: Int32(1 + i / 40), x: 0.96, y: y, size: 1.0, phase: phase, timestamp: t)],
+                            timestamp: t,
+                            now: t
+                        )
+                    }
                 }
             }
             group.addTask {
-                for i in 0..<500 {
-                    let t = Double(i) * 0.008
-                    _ = tapState.evaluateEvent(type: .mouseMoved, now: t, location: CGPoint(x: 100, y: 200))
-                }
-            }
-            group.addTask {
-                for i in 0..<50 {
-                    var cfg = EdgePadConfiguration.default
-                    cfg.edgeZoneWidth = 0.08 + Double(i % 10) * 0.01
-                    bridge.updateConfiguration(cfg)
+                for _ in 0..<60 {
+                    bridge.setPausedByExcludedApp(true)
+                    let probeNow = metrics.withLock { m -> CFTimeInterval in
+                        m.isBridgePausedForAssertion = true
+                        return m.lastFreezeTimestamp
+                    }
+                    if tapState.evaluateEvent(type: .mouseMoved, now: probeNow, location: anchor) != .passThrough {
+                        metrics.withLock { $0.frozenWhilePaused += 1 }
+                    }
+                    await Task.yield()
+                    let probeNowAfterYield = metrics.withLock { $0.lastFreezeTimestamp }
+                    if tapState.evaluateEvent(type: .mouseMoved, now: probeNowAfterYield, location: anchor) != .passThrough {
+                        metrics.withLock { $0.frozenWhilePaused += 1 }
+                    }
+                    metrics.withLock { $0.isBridgePausedForAssertion = false }
+                    bridge.setPausedByExcludedApp(false)
                 }
             }
         }
 
-        #expect(bridge.totalFramesProcessed == 500)
+        // Final pause must close any in-flight slide and guarantee unfrozen pointer state
+        bridge.setPausedByExcludedApp(true)
+        let finalMetrics = metrics.withLock { $0 }
+        #expect(bridge.totalFramesProcessed == 600)
+        #expect(finalMetrics.totalDeltas > 0)
+        #expect(finalMetrics.totalEnds > 0)
+        #expect(!finalMetrics.openSlide)
+        #expect(finalMetrics.deltaWhilePaused == 0)
+        #expect(finalMetrics.duplicateEndWithoutSlide == 0)
+        #expect(finalMetrics.frozenWhilePaused == 0)
+        #expect(tapState.evaluateEvent(type: .mouseMoved, now: finalMetrics.lastFreezeTimestamp, location: anchor) == .passThrough)
     }
 }

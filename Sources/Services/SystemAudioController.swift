@@ -378,6 +378,42 @@ final class SystemAudioController {
         )
     }
 
+    struct MuteToggleResolution: Equatable, Sendable {
+        let shouldPostHIDMuteKey: Bool
+        let effectiveMuted: Bool
+        let resolvedVolume: Float
+    }
+
+    static func resolveToggleMute(
+        currentVolume: Float?,
+        nextMuted: Bool,
+        hasVolumeTarget: Bool,
+        hardwareMuteChanged: Bool,
+        writeFloorVolume: () -> Float?,
+        queryFallbackMuted: (Float?) -> Bool
+    ) -> MuteToggleResolution {
+        var resolvedVol = currentVolume
+        var liftedFromZero = false
+        if !nextMuted, hasVolumeTarget, let currentVolume, currentVolume <= 0.002 {
+            // Unmuting after sliding volume to 0% restores a gentle audible floor (1/16 step),
+            // matching macOS's native Mute key without ever overwriting an unreadable (nil) volume
+            // and working even on USB DACs without a hardware kAudioDevicePropertyMute control.
+            if let applied = writeFloorVolume() {
+                resolvedVol = applied
+                liftedFromZero = true
+            }
+        }
+        let shouldPostHID = !hardwareMuteChanged && !liftedFromZero
+        let effectiveMuted = shouldPostHID
+            ? queryFallbackMuted(resolvedVol)
+            : nextMuted
+        return MuteToggleResolution(
+            shouldPostHIDMuteKey: shouldPostHID,
+            effectiveMuted: effectiveMuted,
+            resolvedVolume: resolvedVol ?? (effectiveMuted ? 0 : 0.5)
+        )
+    }
+
     func toggleMute() -> AudioStatusSnapshot {
         guard let deviceID = defaultOutputDeviceID() else {
             MediaKeyDispatcher.postMediaKey(.mute)
@@ -396,21 +432,28 @@ final class SystemAudioController {
         let nextMuted = !currentlyMuted
 
         let changed = setMuted(nextMuted, for: deviceID)
-        var resolvedVol = currentVol
-        if !changed {
-            MediaKeyDispatcher.postMediaKey(.mute)
-        } else if !nextMuted, let target, (currentVol ?? 0) <= 0.002 {
-            // Unmuting after sliding volume to 0% restores a gentle audible floor (1/16 step),
-            // matching macOS's native Mute key instead of reporting "Unmuted" at silent 0%.
-            let floorVolume: Float = 1.0 / 16.0
-            if writeVolume(floorVolume, for: deviceID, target: target) {
-                resolvedVol = readVolume(for: deviceID, target: target) ?? floorVolume
+        let resolution = Self.resolveToggleMute(
+            currentVolume: currentVol,
+            nextMuted: nextMuted,
+            hasVolumeTarget: target != nil,
+            hardwareMuteChanged: changed,
+            writeFloorVolume: {
+                guard let target else { return nil }
+                let floorVolume: Float = 1.0 / 16.0
+                guard writeVolume(floorVolume, for: deviceID, target: target) else { return nil }
+                return readVolume(for: deviceID, target: target) ?? floorVolume
+            },
+            queryFallbackMuted: { vol in
+                isMuted(for: deviceID, knownVolume: vol)
             }
+        )
+        if resolution.shouldPostHIDMuteKey {
+            MediaKeyDispatcher.postMediaKey(.mute)
         }
         return AudioStatusSnapshot(
             deviceName: name,
-            volume: resolvedVol ?? (nextMuted ? 0 : 0.5),
-            isMuted: nextMuted,
+            volume: resolution.resolvedVolume,
+            isMuted: resolution.effectiveMuted,
             isControllable: target != nil
         )
     }

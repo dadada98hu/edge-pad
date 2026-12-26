@@ -10,6 +10,7 @@ struct ToggleEdgeGesturesIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let coordinator = EdgePadCoordinator.shared
+        coordinator.start()
         coordinator.configuration.isEnabled.toggle()
         if coordinator.configuration.isEnabled {
             return .result(dialog: "EdgePad gestures enabled.")
@@ -27,6 +28,7 @@ struct ToggleKeepAwakeIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let coordinator = EdgePadCoordinator.shared
+        coordinator.start()
         coordinator.toggleKeepAwake()
         if coordinator.isKeepAwakeActive {
             return .result(dialog: "Keep Awake enabled.")

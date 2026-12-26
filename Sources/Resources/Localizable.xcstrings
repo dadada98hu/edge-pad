@@ -3476,7 +3476,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Standardwerte sind für den Alltag abgestimmt. Klappen Sie den Bereich auf, um Ecken, Empfindlichkeit oder Schutzgrenzen anzupassen."
+            "value": "Die Standardwerte sind für den Alltag abgestimmt. Klappe den Bereich oben auf, um Ecken, Empfindlichkeit oder Schutzgrenzen anzupassen."
           }
         },
         "fr": {
@@ -6453,7 +6453,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tastatur- und Trackpad-Eingaben sind vorübergehend gesperrt, damit Sie Ihren Mac sicher reinigen können."
+            "value": "Tastatur- und Trackpad-Eingaben sind vorübergehend gesperrt, damit du deinen Mac sicher reinigen kannst."
           }
         },
         "fr": {
@@ -9396,7 +9396,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scroll"
+            "value": "Scrollen"
           }
         },
         "fr": {
@@ -10656,7 +10656,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Trackpad-Gesten aktiv · Probieren Sie das Wischen am Rand"
+            "value": "Trackpad-Gesten aktiv · Probiere das Wischen am Rand"
           }
         },
         "fr": {

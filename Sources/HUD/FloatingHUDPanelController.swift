@@ -293,9 +293,11 @@ final class CleanModeOverlayController {
         }
     }
 
-    func updateEscProgress(_ count: Int) {
+    func updateEscProgress(remainingExpiries: [CFTimeInterval]) {
         escResetTask?.cancel()
         escResetTask = nil
+        let sortedExpiries = remainingExpiries.filter { $0.isFinite && $0 > 0 }.sorted()
+        let count = sortedExpiries.count
         model.escPressCount = count
         if let panel, panel.isVisible {
             positionPanel(panel)
@@ -306,17 +308,24 @@ final class CleanModeOverlayController {
                 priority: .high
             )
             escResetTask = Task { [weak self] in
-                do {
-                    try await Task.sleep(for: .seconds(CursorFreezeTapState.cleanModeEscWindow))
-                } catch {
-                    return
+                var elapsed: CFTimeInterval = 0
+                for (index, expiry) in sortedExpiries.enumerated() {
+                    let waitSeconds = max(0, expiry - elapsed)
+                    if waitSeconds > 0 {
+                        do {
+                            try await Task.sleep(for: .seconds(waitSeconds))
+                        } catch {
+                            return
+                        }
+                    }
+                    guard !Task.isCancelled, let self else { return }
+                    elapsed = expiry
+                    self.model.escPressCount = sortedExpiries.count - (index + 1)
+                    if let panel = self.panel, panel.isVisible {
+                        self.positionPanel(panel)
+                    }
                 }
-                guard !Task.isCancelled, let self else { return }
-                self.model.escPressCount = 0
-                if let panel = self.panel, panel.isVisible {
-                    self.positionPanel(panel)
-                }
-                self.escResetTask = nil
+                self?.escResetTask = nil
             }
         }
     }

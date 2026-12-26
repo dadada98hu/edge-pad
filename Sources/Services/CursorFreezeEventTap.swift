@@ -33,12 +33,12 @@ final class CursorFreezeTapState: Sendable {
 
     private let lock = OSAllocatedUnfairLock(initialState: Inner())
     private let onCleanModeUnlockRequested: @Sendable () -> Void
-    private let onCleanModeEscProgress: (@Sendable (Int) -> Void)?
+    private let onCleanModeEscProgress: (@Sendable ([CFTimeInterval]) -> Void)?
     private let onTapDisabledByUserInput: (@Sendable () -> Void)?
 
     init(
         onCleanModeUnlockRequested: @escaping @Sendable () -> Void,
-        onCleanModeEscProgress: (@Sendable (Int) -> Void)? = nil,
+        onCleanModeEscProgress: (@Sendable ([CFTimeInterval]) -> Void)? = nil,
         onTapDisabledByUserInput: (@Sendable () -> Void)? = nil
     ) {
         self.onCleanModeUnlockRequested = onCleanModeUnlockRequested
@@ -91,7 +91,7 @@ final class CursorFreezeTapState: Sendable {
             return .passThrough
         }
 
-        let (decision, escProgressToNotify): (TapEventDecision, Int?) = lock.withLock { state in
+        let (decision, escExpiriesToNotify): (TapEventDecision, [CFTimeInterval]?) = lock.withLock { state in
             // 1. Clean Mode deadline & escape hatch check (runs on EVERY event type, including tapDisabledByTimeout).
             if state.isCleanModeActive {
                 if state.cleanModeDeadline > 0 && now >= state.cleanModeDeadline {
@@ -126,7 +126,10 @@ final class CursorFreezeTapState: Sendable {
                             state.cleanModeEscPressTimestamps.removeAll()
                             return (.unlockCleanModeAndSuppress, nil)
                         }
-                        return (.suppress, count)
+                        let remainingExpiries = state.cleanModeEscPressTimestamps.map {
+                            max(0.01, Self.cleanModeEscWindow - (now - $0))
+                        }
+                        return (.suppress, remainingExpiries)
                     }
                 }
                 return (.suppress, nil)
@@ -181,8 +184,8 @@ final class CursorFreezeTapState: Sendable {
             return (.passThrough, nil)
         }
 
-        if let progress = escProgressToNotify {
-            onCleanModeEscProgress?(progress)
+        if let expiries = escExpiriesToNotify {
+            onCleanModeEscProgress?(expiries)
         }
         return decision
     }
@@ -365,7 +368,7 @@ final class CursorFreezeEventTap {
 
     init(
         onCleanModeUnlockRequested: @escaping @Sendable () -> Void,
-        onCleanModeEscProgress: (@Sendable (Int) -> Void)? = nil,
+        onCleanModeEscProgress: (@Sendable ([CFTimeInterval]) -> Void)? = nil,
         onTapDisabledByUserInput: (@Sendable () -> Void)? = nil
     ) {
         self.sharedState = CursorFreezeTapState(

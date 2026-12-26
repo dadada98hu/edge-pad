@@ -134,58 +134,17 @@ final class GestureRuntimeBridge: Sendable {
         self.onVisualizerFrame = onVisualizerFrame
     }
 
-    /// Convenience initializer preserving compatibility with evaluation-based test probes.
-    convenience init(
-        onFreezeChanged: @escaping @Sendable (Bool, CFTimeInterval) -> Void,
-        onEvaluation: @escaping @Sendable (FrameEvaluation, [TouchSample]) -> Void
-    ) {
-        self.init(
-            onFreezeChanged: onFreezeChanged,
-            onOutputs: { outputs in
-                if !outputs.isEmpty {
-                    onEvaluation(
-                        FrameEvaluation(
-                            phase: .idle,
-                            shouldFreezeCursor: false,
-                            outputs: outputs,
-                            activeZone: nil,
-                            filteredTouches: []
-                        ),
-                        []
-                    )
-                }
-            },
-            onVisualizerFrame: { snap in
-                onEvaluation(
-                    FrameEvaluation(
-                        phase: snap.phase,
-                        shouldFreezeCursor: false,
-                        outputs: [],
-                        activeZone: snap.activeZone,
-                        filteredTouches: snap.touches
-                    ),
-                    snap.touches
-                )
-            }
-        )
-    }
-
     func updateConfiguration(_ configuration: EdgePadConfiguration) {
         let sanitized = configuration.clamped()
-        let (shouldUnfreeze, endedOutputs) = lock.withLock { state -> (Bool, [GestureOutput]) in
+        lock.withLock { state in
             state.configuration = sanitized
             if !sanitized.isEnabled {
-                let wasFrozen = state.lastAnyFrozen
                 let ended = state.clearAllAndCollectEndedSlides()
-                return (wasFrozen, ended)
+                onFreezeChanged(false, CACurrentMediaTime())
+                if !ended.isEmpty {
+                    onOutputs(ended)
+                }
             }
-            return (false, [])
-        }
-        if shouldUnfreeze || !sanitized.isEnabled {
-            onFreezeChanged(false, CACurrentMediaTime())
-        }
-        if !endedOutputs.isEmpty {
-            onOutputs(endedOutputs)
         }
     }
 
@@ -199,38 +158,38 @@ final class GestureRuntimeBridge: Sendable {
     }
 
     func setPausedByExcludedApp(_ paused: Bool) {
-        let endedOutputs = lock.withLock { state -> [GestureOutput] in
+        lock.withLock { state in
             state.isPausedByExcludedApp = paused
-            return paused ? state.clearAllAndCollectEndedSlides() : []
-        }
-        if paused {
-            onFreezeChanged(false, CACurrentMediaTime())
-        }
-        if !endedOutputs.isEmpty {
-            onOutputs(endedOutputs)
+            if paused {
+                let ended = state.clearAllAndCollectEndedSlides()
+                onFreezeChanged(false, CACurrentMediaTime())
+                if !ended.isEmpty {
+                    onOutputs(ended)
+                }
+            }
         }
     }
 
     func setCleanModeActive(_ active: Bool) {
-        let endedOutputs = lock.withLock { state -> [GestureOutput] in
+        lock.withLock { state in
             state.isCleanModeActive = active
-            return active ? state.clearAllAndCollectEndedSlides() : []
-        }
-        if active {
-            onFreezeChanged(false, CACurrentMediaTime())
-        }
-        if !endedOutputs.isEmpty {
-            onOutputs(endedOutputs)
+            if active {
+                let ended = state.clearAllAndCollectEndedSlides()
+                onFreezeChanged(false, CACurrentMediaTime())
+                if !ended.isEmpty {
+                    onOutputs(ended)
+                }
+            }
         }
     }
 
     func resetEngine() {
-        let endedOutputs = lock.withLock { state -> [GestureOutput] in
-            state.clearAllAndCollectEndedSlides()
-        }
-        onFreezeChanged(false, CACurrentMediaTime())
-        if !endedOutputs.isEmpty {
-            onOutputs(endedOutputs)
+        lock.withLock { state in
+            let ended = state.clearAllAndCollectEndedSlides()
+            onFreezeChanged(false, CACurrentMediaTime())
+            if !ended.isEmpty {
+                onOutputs(ended)
+            }
         }
     }
 
@@ -240,22 +199,23 @@ final class GestureRuntimeBridge: Sendable {
         timestamp: Double,
         now: CFTimeInterval = CACurrentMediaTime()
     ) {
-        let result: (
-            outputs: [GestureOutput],
-            anyFrozen: Bool,
-            shouldNotifyFreeze: Bool,
-            visualizerSnapshot: VisualizerFrameSnapshot?
-        ) = lock.withLock { state in
+        let (dispatchedOutputs, visualizerSnapshot) = lock.withLock { state -> (Bool, VisualizerFrameSnapshot?) in
             state.frameCount &+= 1
             let framesTotal = state.frameCount
 
             if !state.configuration.isEnabled || state.isCleanModeActive || state.isPausedByExcludedApp {
                 let wasFrozen = state.lastAnyFrozen
                 let ended = state.clearAllAndCollectEndedSlides()
+                if wasFrozen {
+                    onFreezeChanged(false, now)
+                }
+                if !ended.isEmpty {
+                    onOutputs(ended)
+                }
                 let snap: VisualizerFrameSnapshot? = state.isVisualizerVisible
                     ? VisualizerFrameSnapshot(phase: .idle, activeZone: nil, touches: [], totalFramesProcessed: framesTotal)
                     : nil
-                return (ended, false, wasFrozen, snap)
+                return (!ended.isEmpty, snap)
             }
 
             // In-place mutation avoids copying TrackpadGestureEngine out and back every 8ms frame.
@@ -288,9 +248,18 @@ final class GestureRuntimeBridge: Sendable {
                 state.visualByDevice.removeValue(forKey: staleKey)
             }
 
-            // Only acquire CursorFreezeTapState.lock when frozen or transitioning out of frozen.
+            // Emit freeze & outputs inside `lock` (both are non-reentrant leaf operations:
+            // CursorFreezeTapState.lock scalar write & AsyncStream.Continuation.yield) so concurrent
+            // pause/disable/reset calls can never interleave a late `.edgeSlideDelta` or `frozen=true`
+            // after `.edgeSlideEnded` / `frozen=false`.
             let shouldNotifyFreeze = anyFrozen || state.lastAnyFrozen
             state.lastAnyFrozen = anyFrozen
+            if shouldNotifyFreeze {
+                onFreezeChanged(anyFrozen, now)
+            }
+            if !outputs.isEmpty {
+                onOutputs(outputs)
+            }
 
             var visualizerSnapshot: VisualizerFrameSnapshot?
             if state.isVisualizerVisible {
@@ -301,21 +270,16 @@ final class GestureRuntimeBridge: Sendable {
                     touches: activeSamples,
                     lastSeen: now
                 )
-                let aggregated = Self.aggregateVisualizerState(from: state.visualByDevice, totalFrames: framesTotal)
-                visualizerSnapshot = aggregated
+                visualizerSnapshot = Self.aggregateVisualizerState(from: state.visualByDevice, totalFrames: framesTotal)
             }
 
-            return (outputs, anyFrozen, shouldNotifyFreeze, visualizerSnapshot)
+            return (!outputs.isEmpty, visualizerSnapshot)
         }
 
-        if result.shouldNotifyFreeze {
-            onFreezeChanged(result.anyFrozen, now)
-        }
-        if !result.outputs.isEmpty {
+        if dispatchedOutputs {
             AppLogger.signposter.emitEvent("GestureOutputDispatched")
-            onOutputs(result.outputs)
         }
-        if let snap = result.visualizerSnapshot {
+        if let snap = visualizerSnapshot {
             onVisualizerFrame?(snap)
         }
     }

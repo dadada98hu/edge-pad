@@ -11,7 +11,7 @@ Slide the edges of your Mac trackpad for brightness and volume, tap corners for 
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B-0ea5e9?style=flat-square)](#install)
 [![8 Languages](https://img.shields.io/badge/Languages-8-8b5cf6?style=flat-square)](#localization)
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+[Website](https://dadada98hu.github.io/edge-pad/) · [English](README.md) · [简体中文](README.zh-CN.md)
 
 <br />
 
@@ -34,6 +34,35 @@ EdgePad is a small Swift 6 menu bar app with zero third-party dependencies. It i
 - **Floating pill HUD**: Non-activating `NSPanel` sitting under the menu bar / notch (`safeAreaInsets.top` aware), visible over full-screen Spaces. Uses native Liquid Glass on macOS 26+, frosted material on macOS 15, and opaque high-contrast surfaces when Reduce Transparency or Increase Contrast is enabled.
 - **Small extras I actually use**: Optional 3-finger tap for middle-click, timed Keep Awake (`IOPMAssertion` with kernel-level timeout), Clean Mode keyboard/trackpad wipe lock (press `Esc` 3× within 2s or layout-independent `⌘⌥Q` to exit, auto-unlocks on sleep/lock), per-app auto-pause for games or drawing apps, native macOS Shortcuts (`AppIntents`), and `⌘Z` Undo support.
 
+## Install
+
+### Homebrew (Apple silicon · macOS 15+)
+
+```bash
+brew install --cask dadada98hu/tap/edge-pad
+xattr -dr com.apple.quarantine /Applications/EdgePad.app
+```
+
+Or grab `EdgePad-v*.zip` from [Releases](https://github.com/dadada98hu/edge-pad/releases), move `EdgePad.app` to `/Applications/`, and run the `xattr` command above once.
+
+### Build from source (no paid Apple Developer account needed)
+
+Requires macOS 15+ and Xcode 26+ (Swift 6):
+
+```bash
+git clone https://github.com/dadada98hu/edge-pad.git
+cd edge-pad
+
+./scripts/run_tests.sh
+./scripts/build_mac_app.sh --install --launch
+```
+
+To sign with your own Apple Developer team instead of ad-hoc:
+
+```bash
+DEVELOPMENT_TEAM=YOUR_TEAM_ID ./scripts/build_mac_app.sh --install --launch
+```
+
 ## How it avoids misfires
 
 All gesture state lives in [`Packages/EdgePadCore`](Packages/EdgePadCore) (pure `Foundation`, tested without AppKit):
@@ -54,35 +83,6 @@ flowchart LR
   Coord --> Media["HID Media · Keep Awake · Clean Mode"]
   Coord --> HUD["Floating Pill HUD"]
 ```
-
-## Install
-
-### Homebrew (Apple silicon · macOS 15+)
-
-```bash
-brew install --cask dadada98hu/tap/edge-pad
-xattr -dr com.apple.quarantine /Applications/EdgePad.app
-```
-
-### Build from source (no paid Apple Developer account needed)
-
-Requires macOS 15+ and Xcode 26+ (Swift 6):
-
-```bash
-git clone https://github.com/dadada98hu/edge-pad.git
-cd edge-pad
-
-./scripts/run_tests.sh
-./scripts/build_mac_app.sh --install --launch
-```
-
-To sign with your own Apple Developer team instead of ad-hoc:
-
-```bash
-DEVELOPMENT_TEAM=YOUR_TEAM_ID ./scripts/build_mac_app.sh --install --launch
-```
-
-Or grab `EdgePad-v*.zip` from [Releases](https://github.com/dadada98hu/edge-pad/releases), move `EdgePad.app` to `/Applications/`, and run the `xattr` command above once.
 
 ## Permissions & trade-offs
 

@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EdgePad · Trackpad Edge Gestures for macOS</title>
+  <meta name="description" content="Slide the left and right edges of your Mac trackpad for brightness and volume, tap corners for media controls, and see a subtle notch-aware pill HUD. Free, open-source Swift 6 app." />
+  <meta property="og:title" content="EdgePad for macOS" />
+  <meta property="og:description" content="Slide your Mac trackpad edges for brightness and volume. Native Swift 6 menu bar utility with zero dependencies and zero telemetry." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://dadada98hu.github.io/edge-pad/" />
+  <meta property="og:image" content="https://dadada98hu.github.io/edge-pad/assets/social-preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="assets/app-icon.png" />
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --surface: #ffffff;
+      --surface-subtle: #eef1f5;
+      --ink: #111827;
+      --ink-muted: #4b5563;
+      --border: rgba(17, 24, 39, 0.1);
+      --border-strong: rgba(17, 24, 39, 0.16);
+      --accent: #0066cc;
+      --accent-hover: #0052a8;
+      --accent-ink: #ffffff;
+      --amber: #b45309;
+      --code-bg: #111827;
+      --code-ink: #f3f4f6;
+      --header-blur: rgba(246, 247, 249, 0.84);
+      --shadow-stage: 0 24px 60px rgba(15, 23, 42, 0.12), 0 2px 8px rgba(15, 23, 42, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang SC", "Hiragino Sans GB", "Helvetica Neue", sans-serif;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --max-w: 1000px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b111c;
+        --surface: #121a29;
+        --surface-subtle: #182234;
+        --ink: #f1f5f9;
+        --ink-muted: #9aa7bc;
+        --border: rgba(241, 245, 249, 0.1);
+        --border-strong: rgba(241, 245, 249, 0.18);
+        --accent: #3b93ff;
+        --accent-hover: #5aa5ff;
+        --accent-ink: #07111f;
+        --amber: #f5b942;
+        --code-bg: #0f1726;
+        --code-ink: #e5edf8;
+        --header-blur: rgba(11, 17, 28, 0.84);
+        --shadow-stage: 0 28px 72px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      }
+    }
+
+    @media (prefers-contrast: more) {
+      :root {
+        --border: rgba(128, 128, 128, 0.45);
+        --border-strong: currentColor;
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--ink);
+      background: var(--bg);
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 6px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--header-blur);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      border-bottom: 1px solid transparent;
+      transition: border-color 180ms var(--ease);
+    }
+
+    .site-header.scrolled {
+      border-bottom-color: var(--border);
+    }
+
+    .nav-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      height: 64px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--ink);
+      font-weight: 600;
+      font-size: 1.0625rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .brand:hover {
+      text-decoration: none;
+    }
+
+    .brand img {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 0.9375rem;
+    }
+
+    .nav-links a {
+      color: var(--ink-muted);
+      transition: color 160ms var(--ease);
+      white-space: nowrap;
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      flex-shrink: 0;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .lang-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease), color 160ms var(--ease);
+    }
+
+    .lang-btn[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 40px;
+    }
+
+    .hero-head {
+      max-width: 720px;
+    }
+
+    h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2.125rem, 4.6vw, 3.25rem);
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.024em;
+    }
+
+    html[lang="zh-CN"] h1 {
+      letter-spacing: -0.01em;
+      line-height: 1.22;
+    }
+
+    .hero-lead {
+      margin: 0 0 28px;
+      font-size: 1.0625rem;
+      line-height: 1.65;
+      color: var(--ink-muted);
+      max-width: 60ch;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      margin-bottom: 40px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--accent-ink);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 160ms var(--ease), transform 160ms var(--ease);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      text-decoration: none;
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary svg {
+      width: 16px;
+      height: 16px;
+      transform: translateY(-0.5px);
+    }
+
+    .brew-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      height: 44px;
+      padding: 0 6px 0 14px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      max-width: 100%;
+      min-width: 0;
+    }
+
+    .brew-bar code {
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow-x: auto;
+      min-width: 0;
+      scrollbar-width: none;
+    }
+
+    .brew-bar code::-webkit-scrollbar {
+      display: none;
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 0;
+      background: var(--surface-subtle);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 500;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 160ms var(--ease), color 160ms var(--ease);
+    }
+
+    .copy-btn:hover {
+      background: var(--border-strong);
+    }
+
+    .hero-meta {
+      margin: -24px 0 36px;
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stage-frame {
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0d1422;
+      box-shadow: var(--shadow-stage);
+    }
+
+    .stage-frame img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+    }
+
+    /* Sections */
+    .section {
+      padding: 64px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+      gap: 32px 48px;
+      align-items: start;
+    }
+
+    .split > * {
+      min-width: 0;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.5rem;
+      font-weight: 600;
+      line-height: 1.25;
+      letter-spacing: -0.015em;
+    }
+
+    html[lang="zh-CN"] h2 {
+      letter-spacing: -0.005em;
+    }
+
+    .section-note {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--ink-muted);
+    }
+
+    /* Keyline list */
+    .feature-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .feature-list li {
+      display: grid;
+      grid-template-columns: 168px minmax(0, 1fr);
+      gap: 8px 24px;
+      padding: 20px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .feature-list li:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .feature-term {
+      font-weight: 600;
+      font-size: 0.9375rem;
+      color: var(--ink);
+    }
+
+    .feature-desc {
+      margin: 0;
+      font-size: 0.9375rem;
+      color: var(--ink-muted);
+      max-width: 60ch;
+    }
+
+    /* Install blocks */
+    .install-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      min-width: 0;
+    }
+
+    .install-block,
+    .install-stack > * {
+      min-width: 0;
+    }
+
+    .install-block h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+      font-weight: 600;
+    }
+
+    .install-block p {
+      margin: 0 0 12px;
+      font-size: 0.9375rem;
+      color: var(--ink-muted);
+      max-width: 62ch;
+    }
+
+    .code-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border-radius: 12px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      padding: 14px 12px 14px 16px;
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .code-box pre {
+      margin: 0;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 0.875rem;
+      line-height: 1.6;
+    }
+
+    .code-box .copy-btn {
+      flex-shrink: 0;
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+    }
+
+    .code-box .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.22);
+    }
+
+    .note-box {
+      padding: 16px 20px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.9375rem;
+      color: var(--ink-muted);
+    }
+
+    .note-box strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    details.source-details {
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    details.source-details summary {
+      cursor: pointer;
+      font-size: 0.9375rem;
+      font-weight: 600;
+      color: var(--ink);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    details.source-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.source-details summary::before {
+      content: "+";
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    details.source-details[open] summary::before {
+      content: "−";
+    }
+
+    details.source-details .code-box {
+      margin-top: 12px;
+    }
+
+    /* Footer */
+    .site-footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0 48px;
+      font-size: 0.875rem;
+      color: var(--ink-muted);
+    }
+
+    .footer-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px 24px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+
+    .footer-links a {
+      color: var(--ink-muted);
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+    }
+
+    /* Language visibility */
+    html[lang="en"] [data-lang="zh"],
+    html[lang="zh-CN"] [data-lang="en"] {
+      display: none !important;
+    }
+
+    @media (max-width: 780px) {
+      .split {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 24px;
+      }
+
+      .feature-list li {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+
+      .nav-links {
+        gap: 14px;
+      }
+
+      .hero {
+        padding: 36px 0 28px;
+      }
+
+      .section {
+        padding: 44px 0;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .container {
+        padding: 0 20px;
+      }
+
+      .nav-links .hide-sm {
+        display: none;
+      }
+
+      .cta-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .brew-bar {
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header" id="site-header">
+    <div class="container nav-bar">
+      <a class="brand" href="#top">
+        <img src="assets/app-icon.png" alt="" width="28" height="28" />
+        <span>EdgePad</span>
+      </a>
+      <div class="nav-actions">
+        <nav class="nav-links" aria-label="Primary">
+          <a href="#install">
+            <span data-lang="en">Install</span>
+            <span data-lang="zh">安装</span>
+          </a>
+          <a href="#privacy" class="hide-sm">
+            <span data-lang="en">Privacy</span>
+            <span data-lang="zh">隐私与权限</span>
+          </a>
+          <a href="https://github.com/dadada98hu/edge-pad">GitHub</a>
+        </nav>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="zh-CN" aria-pressed="false">中文</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-head">
+          <h1>
+            <span data-lang="en">Slide your Mac trackpad edges for brightness and volume.</span>
+            <span data-lang="zh">在 Mac 触控板边缘上下滑，顺手调亮度与音量。</span>
+          </h1>
+          <p class="hero-lead">
+            <span data-lang="en">A tiny native Swift 6 menu bar app with corner media taps, a subtle notch-aware pill HUD, and zero third-party dependencies.</span>
+            <span data-lang="zh">纯 Swift 6 编写的轻量 macOS 菜单栏工具，支持左右边缘滑动、四角轻点切歌静音和刘海悬浮胶囊，零第三方依赖、零联网。</span>
+          </p>
+        </div>
+
+        <div class="cta-row">
+          <a class="btn-primary" href="https://github.com/dadada98hu/edge-pad/releases/download/v1.2.1/EdgePad-v1.2.1-macOS.zip">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.25v7.5m0 0 3-3m-3 3-3-3M2.75 12.25h10.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+            <span data-lang="en">Download v1.2.1 (macOS)</span>
+            <span data-lang="zh">下载 v1.2.1（macOS）</span>
+          </a>
+          <div class="brew-bar">
+            <code>brew install --cask dadada98hu/tap/edge-pad</code>
+            <button type="button" class="copy-btn" data-copy="brew install --cask dadada98hu/tap/edge-pad">
+              <span data-lang="en">Copy</span>
+              <span data-lang="zh">复制</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="hero-meta">
+          <span data-lang="en">macOS 15+ · Apple silicon · MIT open source · 8 built-in languages</span>
+          <span data-lang="zh">支持 macOS 15+ · Apple 芯片 · MIT 开源免费 · 原生 8 国语言</span>
+        </p>
+
+        <div class="stage-frame">
+          <img src="assets/hero-preview.png" alt="EdgePad settings window showing proportional trackpad zones and floating brightness and volume pill HUDs" width="1440" height="900" />
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features">
+      <div class="container split">
+        <div>
+          <h2>
+            <span data-lang="en">Built to stay out of your way</span>
+            <span data-lang="zh">顺手好用，绝不乱误触</span>
+          </h2>
+          <p class="section-note">
+            <span data-lang="en">Tune edge bands visually with a live proportional trackpad preview instead of guessing pixel numbers.</span>
+            <span data-lang="zh">设置窗里内置等比触控板实时视图，热区和手指触点一目了然，不用盲调参数。</span>
+          </p>
+        </div>
+
+        <ul class="feature-list">
+          <li>
+            <div class="feature-term">
+              <span data-lang="en">Left &amp; right edge slides</span>
+              <span data-lang="zh">左右边缘滑动</span>
+            </div>
+            <p class="feature-desc">
+              <span data-lang="en">Map either edge to screen brightness, system volume, or precision scroll with independent sensitivity and invert options.</span>
+              <span data-lang="zh">左右两边可分别绑定屏幕亮度、系统音量或精细滚动，支持单独调节灵敏度、死区和方向反转。</span>
+            </p>
+          </li>
+          <li>
+            <div class="feature-term">
+              <span data-lang="en">Corner taps</span>
+              <span data-lang="zh">四角轻点控制</span>
+            </div>
+            <p class="feature-desc">
+              <span data-lang="en">Single or double tap any corner for play/pause, mute, next track, Keep Awake, Clean Mode, or quick dim. Bottom corners start off to avoid palm hits.</span>
+              <span data-lang="zh">轻点一下或两下可触发播放暂停、静音、切歌、防休眠或擦拭锁；底部两角默认关闭，避免打字误碰。</span>
+            </p>
+          </li>
+          <li>
+            <div class="feature-term">
+              <span data-lang="en">Notch-aware pill HUD</span>
+              <span data-lang="zh">刘海悬浮胶囊</span>
+            </div>
+            <p class="feature-desc">
+              <span data-lang="en">Sits cleanly below the menu bar over full-screen Spaces. Uses Liquid Glass on macOS 26+, frosted material on macOS 15, and solid high-contrast surfaces when Reduce Transparency is on.</span>
+              <span data-lang="zh">无焦点悬浮在刘海下方，全屏看视频也能正常显示；macOS 26+ 用原生液态玻璃，macOS 15 自动回退磨砂质感。</span>
+            </p>
+          </li>
+          <li>
+            <div class="feature-term">
+              <span data-lang="en">Palm &amp; cursor safety</span>
+              <span data-lang="zh">防掌触与防卡死</span>
+            </div>
+            <p class="feature-desc">
+              <span data-lang="en">Arms only when your finger starts inside the edge band and moves vertically. Filters palms, Touch Bar, and Magic Mouse, backed by a 160 ms cursor-unfreeze watchdog.</span>
+              <span data-lang="zh">必须从边缘起手且明显纵向滑动才生效，自动过滤手掌、Touch Bar 和妙控鼠标；内置 160ms 指针看门狗，断连也不卡鼠标。</span>
+            </p>
+          </li>
+          <li>
+            <div class="feature-term">
+              <span data-lang="en">Everyday extras</span>
+              <span data-lang="zh">顺手小工具</span>
+            </div>
+            <p class="feature-desc">
+              <span data-lang="en">Optional 3-finger tap middle-click, timed Keep Awake, keyboard Clean Mode (press Esc 3 times or Cmd+Option+Q to exit), per-app auto-pause, and macOS Shortcuts support.</span>
+              <span data-lang="zh">可选三指轻点鼠标中键、定时防休眠、清洁键盘用的擦拭锁（连按 3 次 Esc 或 Cmd+Option+Q 解锁）、按应用自动暂停和原生快捷指令。</span>
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <div class="container split">
+        <div>
+          <h2>
+            <span data-lang="en">Install in one minute</span>
+            <span data-lang="zh">一分钟完成安装</span>
+          </h2>
+          <p class="section-note">
+            <span data-lang="en">Install with Homebrew, grab the direct ZIP from Releases, or build locally from source.</span>
+            <span data-lang="zh">支持 Homebrew 命令安装、直接下载 ZIP，或者用 Xcode 本地自己编译。</span>
+          </p>
+        </div>
+
+        <div class="install-stack">
+          <div class="install-block">
+            <h3>
+              <span data-lang="en">Option 1: Homebrew (Recommended)</span>
+              <span data-lang="zh">方式一：Homebrew 一行安装（推荐）</span>
+            </h3>
+            <p>
+              <span data-lang="en">Installs EdgePad into /Applications and clears the one-time macOS quarantine flag for ad-hoc open-source builds.</span>
+              <span data-lang="zh">自动把 EdgePad 装进「应用程序」，第二行用于一次性放行开源 Ad-hoc 签名的首次打开拦截。</span>
+            </p>
+            <div class="code-box">
+              <pre><code>brew install --cask dadada98hu/tap/edge-pad
+xattr -dr com.apple.quarantine /Applications/EdgePad.app</code></pre>
+              <button type="button" class="copy-btn" data-copy="brew install --cask dadada98hu/tap/edge-pad&#10;xattr -dr com.apple.quarantine /Applications/EdgePad.app">
+                <span data-lang="en">Copy</span>
+                <span data-lang="zh">复制</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="install-block">
+            <h3>
+              <span data-lang="en">Option 2: Direct ZIP download</span>
+              <span data-lang="zh">方式二：直接下载压缩包</span>
+            </h3>
+            <p>
+              <span data-lang="en">Download <a href="https://github.com/dadada98hu/edge-pad/releases/latest">EdgePad-v1.2.1-macOS.zip</a> from GitHub Releases, drag <code>EdgePad.app</code> to <code>/Applications</code>, then run the <code>xattr</code> line above once before opening.</span>
+              <span data-lang="zh">去 GitHub Releases 下载 <a href="https://github.com/dadada98hu/edge-pad/releases/latest">EdgePad-v1.2.1-macOS.zip</a>，解压把 <code>EdgePad.app</code> 拖进「应用程序」文件夹，并在终端跑一次上面的 <code>xattr</code> 命令即可打开。</span>
+            </p>
+          </div>
+
+          <div class="note-box">
+            <span data-lang="en"><strong>Why is the xattr command needed?</strong> Prebuilt open-source ZIPs are ad-hoc signed rather than notarized with a personal Apple ID. You can inspect the full SHA-256 checksum on Releases or build locally with Xcode.</span>
+            <span data-lang="zh"><strong>为什么需要跑一次 xattr？</strong>公开预编译包采用无个人身份信息的 Ad-hoc 开源签名，没有绑定个人付费公证证书。你可以在 Releases 核对 SHA-256，或直接用下方命令本地编译。</span>
+          </div>
+
+          <details class="source-details">
+            <summary>
+              <span data-lang="en">Build from source (requires Xcode 26 / Swift 6)</span>
+              <span data-lang="zh">从源码本地编译（需要 Xcode 26 / Swift 6）</span>
+            </summary>
+            <div class="code-box">
+              <pre><code>git clone https://github.com/dadada98hu/edge-pad.git
+cd edge-pad
+./scripts/run_tests.sh
+./scripts/build_mac_app.sh --install --launch</code></pre>
+              <button type="button" class="copy-btn" data-copy="git clone https://github.com/dadada98hu/edge-pad.git&#10;cd edge-pad&#10;./scripts/run_tests.sh&#10;./scripts/build_mac_app.sh --install --launch">
+                <span data-lang="en">Copy</span>
+                <span data-lang="zh">复制</span>
+              </button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="privacy">
+      <div class="container split">
+        <div>
+          <h2>
+            <span data-lang="en">Privacy &amp; permissions</span>
+            <span data-lang="zh">隐私与系统权限</span>
+          </h2>
+          <p class="section-note">
+            <span data-lang="en">100% offline. No analytics, no crash reporters, no network requests.</span>
+            <span data-lang="zh">完全离线运行，没有任何联网请求、埋点或统计上报。</span>
+          </p>
+        </div>
+
+        <ul class="feature-list">
+          <li>
+            <div class="feature-term">
+              <span data-lang="en">Accessibility access</span>
+              <span data-lang="zh">辅助功能权限</span>
+            </div>
+            <p class="feature-desc">
+              <span data-lang="en">Used locally via CGEventTap only to hold the cursor steady while sliding an edge (pointer-only mask during normal use, zero keyboard interception), send 3-finger middle-clicks, and lock input while Clean Mode is active.</span>
+              <span data-lang="zh">仅用于三件事：边缘滑动时定住光标（日常只监听指针，不监听任何按键）、派发三指鼠标中键，以及开启擦拭锁时临时屏蔽键鼠。绝不记录按键内容。</span>
+            </p>
+          </li>
+          <li>
+            <div class="feature-term">
+              <span data-lang="en">Clean Mode safety</span>
+              <span data-lang="zh">擦拭锁安全兜底</span>
+            </div>
+            <p class="feature-desc">
+              <span data-lang="en">Refuses to lock while macOS Secure Input is active (such as password fields), always unlocks on 3x Esc or Cmd+Option+Q, and releases automatically on sleep or user switch.</span>
+              <span data-lang="zh">在密码输入框等安全输入状态下自动拒绝锁定；随时可连按 3 次 Esc 或 Cmd+Option+Q 强制解锁，合盖休眠也会自动解除。</span>
+            </p>
+          </li>
+          <li>
+            <div class="feature-term">
+              <span data-lang="en">Full audit trail</span>
+              <span data-lang="zh">完整审计说明</span>
+            </div>
+            <p class="feature-desc">
+              <span data-lang="en">Read the full policy in <a href="https://github.com/dadada98hu/edge-pad/blob/main/SECURITY.md">SECURITY.md</a> or inspect the <a href="https://github.com/dadada98hu/edge-pad/blob/main/docs/APPLE_AUDIT_REPORT.md">Apple Spec Audit Report</a> on GitHub.</span>
+              <span data-lang="zh">完整安全细节见 GitHub 上的 <a href="https://github.com/dadada98hu/edge-pad/blob/main/SECURITY.md">SECURITY.md</a> 与 <a href="https://github.com/dadada98hu/edge-pad/blob/main/docs/APPLE_AUDIT_REPORT.md">苹果官方规范审计报告</a>。</span>
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-row">
+      <div>
+        <span data-lang="en">EdgePad · MIT License · English, 简体中文, 繁體中文, 日本語, 한국어, Deutsch, Français, Español</span>
+        <span data-lang="zh">EdgePad · MIT 开源协议 · 支持中/英/日/韩/德/法/西等 8 种语言</span>
+      </div>
+      <div class="footer-links">
+        <a href="https://github.com/dadada98hu/edge-pad">Repository</a>
+        <a href="https://github.com/dadada98hu/edge-pad/releases">Releases</a>
+        <a href="https://github.com/dadada98hu/edge-pad/issues">Issues</a>
+        <a href="https://github.com/dadada98hu/homebrew-tap">Homebrew Tap</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+      const buttons = document.querySelectorAll("[data-set-lang]");
+
+      function applyLang(lang, persist) {
+        const normalized = lang === "zh-CN" ? "zh-CN" : "en";
+        root.lang = normalized;
+        document.title = normalized === "zh-CN"
+          ? "EdgePad（触边）· Mac 触控板边缘手势工具"
+          : "EdgePad · Trackpad Edge Gestures for macOS";
+        buttons.forEach((btn) => {
+          btn.setAttribute("aria-pressed", String(btn.dataset.setLang === normalized));
+        });
+        if (persist) {
+          try { localStorage.setItem("edgepad-site-lang", normalized); } catch (_) {}
+        }
+      }
+
+      let initial = "en";
+      try {
+        const saved = localStorage.getItem("edgepad-site-lang");
+        if (saved === "zh-CN" || saved === "en") {
+          initial = saved;
+        } else if ((navigator.language || "").toLowerCase().startsWith("zh")) {
+          initial = "zh-CN";
+        }
+      } catch (_) {}
+      applyLang(initial, false);
+
+      buttons.forEach((btn) => {
+        btn.addEventListener("click", () => applyLang(btn.dataset.setLang, true));
+      });
+
+      const header = document.getElementById("site-header");
+      function onScroll() {
+        header.classList.toggle("scrolled", window.scrollY > 8);
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+
+      document.querySelectorAll("[data-copy]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const text = btn.getAttribute("data-copy") || "";
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch (_) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          const isZh = root.lang === "zh-CN";
+          const enSpan = btn.querySelector('[data-lang="en"]');
+          const zhSpan = btn.querySelector('[data-lang="zh"]');
+          if (enSpan && zhSpan) {
+            enSpan.textContent = "Copied";
+            zhSpan.textContent = "已复制";
+            clearTimeout(btn._t);
+            btn._t = setTimeout(() => {
+              enSpan.textContent = "Copy";
+              zhSpan.textContent = "复制";
+            }, 1600);
+          } else {
+            btn.textContent = isZh ? "已复制" : "Copied";
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -11,7 +11,7 @@
 [![macOS 15+](https://img.shields.io/badge/macOS-15%2B-0ea5e9?style=flat-square)](#安装)
 [![8 Languages](https://img.shields.io/badge/原生多语言-8%20种语言-8b5cf6?style=flat-square)](#多语言支持)
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+[项目主页](https://dadada98hu.github.io/edge-pad/) · [English](README.md) · [简体中文](README.zh-CN.md)
 
 <br />
 
@@ -34,16 +34,6 @@
 - **悬浮胶囊 HUD**：无焦点 `NSPanel`，基于 `safeAreaInsets.top` 自适应刘海高度，全屏空间下也能显示。macOS 26+ 用原生 Liquid Glass，macOS 15 自动回退磨砂材质，开启“降低透明度”或“增强对比度”时自动切换高对比实底。
 - **几个顺手的小工具**：可选三指轻点模拟鼠标中键、定时防休眠（带内核超时兜底的 `IOPMAssertion`）、清洁键盘用的擦拭锁（2 秒内连按 3 次 `Esc` 或跨键盘布局 `⌘⌥Q` 随时解锁，休眠/切用户自动解开）、按 App 自动暂停、原生 macOS「快捷指令」（`AppIntents`）与 `⌘Z` 撤销支持。
 
-## 防误触和稳定性细节
-
-所有手势状态机放在纯 `Foundation` 的 [`Packages/EdgePadCore`](Packages/EdgePadCore) 里，不依赖 AppKit，方便跑确定性单测：
-
-1. **起手锁定**：只有单指一开始就落在边缘带内才会触发，从触控板中间往边上滑不会误触。
-2. **方向门控**：超过死区后只有明显纵向滑动（`|Δy| >= |Δx| * 1.35`）才锁定边缘控制，往中间偏立刻还回正常鼠标移动。
-3. **防掌触与过滤 Touch Bar / 妙控鼠标**：大面积手掌触点自动丢弃，滑动中落第二根手指立即退出，按传感器物理尺寸与长宽比自动排除 Touch Bar 和妙控鼠标；外接妙控板插拔改由 IOKit（`IONotificationPortCreate`）原生监听，不触发额外的“输入监控”弹窗。
-4. **120Hz 回调与零唤醒后台**：开发早期在 120Hz 下碰到过 `OSAllocatedUnfairLock` 闭包重抽象 thunk 堆叠导致的 `SIGBUS` 爆栈，改为弱引用协议路由彻底解决（含 10,000 帧恒定调用栈回归测试）。手势指令与可视化预览拆为独立流，关闭设置窗后零主线程可视化唤醒。
-5. **指针看门狗与多触控板隔离**：160ms 看门狗与 250ms 断连超时机制确保即使外接蓝牙妙控板在滑动中途断电，指针也会自动解冻不卡死。
-
 ## 安装
 
 ### Homebrew（Apple silicon · macOS 15+）
@@ -52,6 +42,8 @@
 brew install --cask dadada98hu/tap/edge-pad
 xattr -dr com.apple.quarantine /Applications/EdgePad.app
 ```
+
+也可以直接去 [Releases](https://github.com/dadada98hu/edge-pad/releases) 下 `EdgePad-v*.zip`，解压拖到 `/Applications/` 后跑一次上面的 `xattr` 即可。
 
 ### 从源码编译（不需要付费 Apple 开发者账号）
 
@@ -71,7 +63,15 @@ cd edge-pad
 DEVELOPMENT_TEAM=你的TEAM_ID ./scripts/build_mac_app.sh --install --launch
 ```
 
-也可以直接去 [Releases](https://github.com/dadada98hu/edge-pad/releases) 下 `EdgePad-v*.zip`，解压拖到 `/Applications/` 后跑一次上面的 `xattr` 即可。
+## 防误触和稳定性细节
+
+所有手势状态机放在纯 `Foundation` 的 [`Packages/EdgePadCore`](Packages/EdgePadCore) 里，不依赖 AppKit，方便跑确定性单测：
+
+1. **起手锁定**：只有单指一开始就落在边缘带内才会触发，从触控板中间往边上滑不会误触。
+2. **方向门控**：超过死区后只有明显纵向滑动（`|Δy| >= |Δx| * 1.35`）才锁定边缘控制，往中间偏立刻还回正常鼠标移动。
+3. **防掌触与过滤 Touch Bar / 妙控鼠标**：大面积手掌触点自动丢弃，滑动中落第二根手指立即退出，按传感器物理尺寸与长宽比自动排除 Touch Bar 和妙控鼠标；外接妙控板插拔改由 IOKit（`IONotificationPortCreate`）原生监听，不触发额外的“输入监控”弹窗。
+4. **120Hz 回调与零唤醒后台**：开发早期在 120Hz 下碰到过 `OSAllocatedUnfairLock` 闭包重抽象 thunk 堆叠导致的 `SIGBUS` 爆栈，改为弱引用协议路由彻底解决（含 10,000 帧恒定调用栈回归测试）。手势指令与可视化预览拆为独立流，关闭设置窗后零主线程可视化唤醒。
+5. **指针看门狗与多触控板隔离**：160ms 看门狗与 250ms 断连超时机制确保即使外接蓝牙妙控板在滑动中途断电，指针也会自动解冻不卡死。
 
 ## 权限说明与已知局限
 

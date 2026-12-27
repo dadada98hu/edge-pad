@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2 (Build 8) - 2026-12-27
+- **Gesture State Machine Reliability (`EdgePadCore`)**: Prevented 3-finger tap resurrection after quick drags or 4-to-3 lift transitions, closed corner-drag and cross-corner ghost double-taps across all single-touch disarm paths, emitted `.edgeSlideEnded` on mid-slide disable, and guarded against non-finite floats and backward timestamp jumps.
+- **Concurrency, Cursor & Audio Hardening (`EdgePad-macOS`)**: Serialized `GestureRuntimeBridge` freeze/output emissions under a single lock so app-exclusion and Clean Mode transitions can never leak an open scroll stream or re-freeze the cursor; cleared orphaned `suppressedLeftMouseDown` flags in `CursorFreezeEventTap`; restored audible `1/16` volume when unmuting from `0%` (including USB DACs without a hardware mute bit) while preserving user volume on transient read errors.
+- **Clean Mode, Shortcuts, Undo & Localization**: Switched Clean Mode countdown to monotonic `CACurrentMediaTime()` with exact per-keypress Esc 2.0s sliding-window HUD sync; wired cold-start idempotent `coordinator.start()` across all 3 macOS Shortcuts (`AppIntents`); made exclusion list undo/redo targeted with `[weak undoManager]` (no retain cycle); refreshed diagnostics snapshot on open/copy; polished French (`Contacts %lld`) and German (`du` / `Scrollen`) strings.
+- **Regression Coverage**: Expanded `EdgePadCore` (19/19) and `EdgePadAppTests` with 1,200-frame concurrent pause stress tests, ghost double-tap, audio unmute, Esc sliding window, and cold-start Shortcut tests.
+
 ## 1.2.1 (Build 7) - 2026-12-16
 - Fixed an ambiguous `String(localized:bundle:)` Linux compatibility shim overload in `EdgePadCore` so `swift test` passes cleanly on Linux Swift 6 CI containers (`664bd82`).
 - Added Contributor Covenant `CODE_OF_CONDUCT.md` and upgraded `.github/ISSUE_TEMPLATE` to structured YAML Issue Forms (`bug_report.yml`, `feature_request.yml`, `config.yml`).

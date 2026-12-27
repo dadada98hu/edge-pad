@@ -80,6 +80,8 @@ xcodebuild \
   -destination "platform=macOS" \
   -derivedDataPath "$DERIVED_DATA" \
   ENABLE_DEBUG_DYLIB=NO \
+  OTHER_SWIFT_FLAGS='$(inherited) -file-prefix-map '"${REPO_ROOT}"'=. -debug-prefix-map '"${REPO_ROOT}"'=.' \
+  OTHER_CFLAGS='$(inherited) -ffile-prefix-map='"${REPO_ROOT}"'=. -fdebug-prefix-map='"${REPO_ROOT}"'=.' \
   "${SIGN_ARGS[@]}" \
   build
 
@@ -121,7 +123,12 @@ if [[ "$PACKAGE_ZIP" -eq 1 ]]; then
   ZIP_NAME="EdgePad-v${VERSION}-macOS.zip"
   ZIP_PATH="${DIST_DIR}/${ZIP_NAME}"
   rm -f "$ZIP_PATH" "${ZIP_PATH}.sha256"
-  ditto -c -k --sequesterRsrc --keepParent "$BUILT_APP" "$ZIP_PATH"
+  xattr -cr "$BUILT_APP"
+  if [[ -z "${DEVELOPMENT_TEAM:-}" ]]; then
+    codesign --force --deep --sign - --entitlements "${REPO_ROOT}/Sources/Resources/EdgePad-macOS.entitlements" "$BUILT_APP"
+  fi
+  codesign --verify --deep --strict "$BUILT_APP"
+  COPYFILE_DISABLE=1 ditto -c -k --norsrc --keepParent "$BUILT_APP" "$ZIP_PATH"
   (cd "$DIST_DIR" && shasum -a 256 "$ZIP_NAME" > "${ZIP_NAME}.sha256")
   echo "Packaged release archive: ${ZIP_PATH}"
 fi
@@ -132,7 +139,7 @@ if [[ "$INSTALL" -eq 1 ]]; then
   sleep 0.4
   STAGE="${INSTALL_PATH}.new.$$"
   rm -rf "$STAGE"
-  ditto "$BUILT_APP" "$STAGE"
+  COPYFILE_DISABLE=1 ditto --norsrc "$BUILT_APP" "$STAGE"
   if [[ -d "$INSTALL_PATH" ]]; then
     BACKUP="${INSTALL_PATH}.bak.$$"
     mv "$INSTALL_PATH" "$BACKUP"

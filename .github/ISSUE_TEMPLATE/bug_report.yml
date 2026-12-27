@@ -21,7 +21,7 @@ body:
     id: app_version
     attributes:
       label: EdgePad Version
-      placeholder: "e.g., v1.2.2"
+      placeholder: "e.g., v1.2.3"
     validations:
       required: true
   - type: textarea

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.3 (Build 9) - 2026-12-27
+- **Clean ZIP Packaging (`scripts/build_mac_app.sh`)**: Replaced `--sequesterRsrc` with `COPYFILE_DISABLE=1 ditto -c -k --norsrc --keepParent` after stripping extended attributes (`xattr -cr`) and re-signing ad-hoc, eliminating ghost `__MACOSX/` metadata entries from release archives so strict artifact and signature audits pass cleanly.
+- **Zero-Path-Leak Release Builds**: Added Swift and Clang `-file-prefix-map` / `-debug-prefix-map` path remapping flags during `xcodebuild` so local developer workspace paths cannot leak into Release binaries.
+- **Documentation Refresh**: Updated English and Simplified Chinese READMEs with a quick-install hero, comparison table, and up-to-date architecture and reliability notes.
+
 ## 1.2.2 (Build 8) - 2026-12-27
 - **Gesture State Machine Reliability (`EdgePadCore`)**: Prevented 3-finger tap resurrection after quick drags or 4-to-3 lift transitions, closed corner-drag and cross-corner ghost double-taps across all single-touch disarm paths, emitted `.edgeSlideEnded` on mid-slide disable, and guarded against non-finite floats and backward timestamp jumps.
 - **Concurrency, Cursor & Audio Hardening (`EdgePad-macOS`)**: Serialized `GestureRuntimeBridge` freeze/output emissions under a single lock so app-exclusion and Clean Mode transitions can never leak an open scroll stream or re-freeze the cursor; cleared orphaned `suppressedLeftMouseDown` flags in `CursorFreezeEventTap`; restored audible `1/16` volume when unmuting from `0%` (including USB DACs without a hardware mute bit) while preserving user volume on transient read errors.

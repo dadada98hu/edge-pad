@@ -39,6 +39,9 @@ final class EdgePadCoordinator {
                 return
             }
             runtimeBridge?.updateConfiguration(clamped)
+            if !clamped.hapticFeedbackEnabled {
+                hapticStepTracker.reset()
+            }
             recomputeAppExclusionPause()
             scheduleDebouncedConfigurationSave(clamped)
         }
@@ -76,6 +79,7 @@ final class EdgePadCoordinator {
     private(set) var cleanModeRemainingSeconds: Int = 0
     private(set) var audioStatus = AudioStatusSnapshot(deviceName: String(localized: "Detecting…"), volume: 0.5, isMuted: false, isControllable: false)
     private(set) var brightnessStatus = BrightnessStatusSnapshot(brightness: 0.5, backendDescription: String(localized: "Detecting…"), isHardwareReadable: false)
+    private(set) var hapticBackendStatus: HapticBackendStatus = .systemFallback
     private(set) var recentEvents: [GestureLogEntry] = []
     private(set) var hasCompletedInitialSetup: Bool = false
 
@@ -92,6 +96,7 @@ final class EdgePadCoordinator {
 
     private let userDefaults: UserDefaults
     private let trackpadMonitor = MultitouchTrackpadMonitor()
+    private let hapticEngine = TrackpadHapticEngine()
     private let audioController = SystemAudioController()
     private let brightnessController = SystemBrightnessController()
     private let keepAwakeController = KeepAwakeController()
@@ -110,7 +115,8 @@ final class EdgePadCoordinator {
     private var outputContinuation: AsyncStream<[GestureOutput]>.Continuation?
     private var visualizerStreamTask: Task<Void, Never>?
     private var visualizerContinuation: AsyncStream<VisualizerFrameSnapshot>.Continuation?
-    private var lastHapticStepBucket: Int = -1
+    private var hapticStepTracker = HapticStepTracker()
+    private var hapticSyncGeneration: UInt64 = 0
     private var visualizerObserverCount: Int = 0
     private var didStart = false
 
@@ -308,6 +314,7 @@ final class EdgePadCoordinator {
             self.detectedTrackpads = valid
             self.ignoredSensors = ignored
             self.monitorStatusMessage = self.trackpadMonitor.lastStatusMessage
+            self.syncHapticDevices(valid)
         }
         trackpadMonitor.start(receiver: bridge)
         detectedTrackpads = trackpadMonitor.detectedTrackpads
@@ -356,6 +363,10 @@ final class EdgePadCoordinator {
         keepAwakeController.deactivate(notify: false)
         frontmostWatcher.stop()
         trackpadMonitor.stop()
+        hapticStepTracker.reset()
+        hapticSyncGeneration &+= 1
+        hapticEngine.stop()
+        hapticBackendStatus = .systemFallback
         runtimeBridge?.resetEngine()
         MediaKeyDispatcher.resetScrollResidual()
         eventTap?.stop()
@@ -382,6 +393,7 @@ final class EdgePadCoordinator {
                     if self.isCleanModeActive {
                         self.stopCleanMode(showHUD: false)
                     }
+                    self.hapticStepTracker.reset()
                     self.runtimeBridge?.resetEngine()
                 }
             }
@@ -714,6 +726,7 @@ final class EdgePadCoordinator {
             "Accessibility: \(isAccessibilityGranted), EventTap: \(isEventTapActive)",
             "Audio: \(audioStatus.deviceName) (\(Int((audioStatus.volume * 100).rounded()))%, muted=\(audioStatus.isMuted), controllable=\(audioStatus.isControllable))",
             "Brightness: \(brightnessStatus.backendDescription) (\(Int((brightnessStatus.brightness * 100).rounded()))%)",
+            "Haptics: \(hapticBackendStatus.diagnosticSummary) (enabled=\(configuration.hapticFeedbackEnabled), strength=\(Int((configuration.hapticStrength * 100).rounded()))%)",
             "Recent Events (\(recentEvents.count)):"
         ]
         let eventLines = recentEvents.prefix(15).map { entry in
@@ -784,7 +797,7 @@ final class EdgePadCoordinator {
             }
 
         case .edgeSlideEnded(let side, let action):
-            lastHapticStepBucket = -1
+            hapticStepTracker.reset()
             if action == .scroll {
                 MediaKeyDispatcher.resetScrollResidual()
             }
@@ -908,21 +921,38 @@ final class EdgePadCoordinator {
         return "speaker.wave.3.fill"
     }
 
+    func previewHapticDetent() {
+        performHaptic(.notch)
+    }
+
+    private func syncHapticDevices(_ descriptors: [TrackpadSurfaceDescriptor]) {
+        hapticSyncGeneration &+= 1
+        let generation = hapticSyncGeneration
+        hapticEngine.syncDevices(descriptors) { [weak self] status in
+            guard let self, self.didStart, self.hapticSyncGeneration == generation else { return }
+            self.hapticBackendStatus = status
+        }
+    }
+
     private func triggerStepHaptic(forNormalizedValue value: Double) {
         guard configuration.hapticFeedbackEnabled else { return }
-        let clamped = min(max(value, 0), 1)
-        let bucket = Int((clamped * 16.0).rounded())
-        if bucket != lastHapticStepBucket {
-            lastHapticStepBucket = bucket
-            // Distinct stronger detent when hitting 0% or 100% bounds.
-            let pattern: NSHapticFeedbackManager.FeedbackPattern = (bucket == 0 || bucket == 16) ? .levelChange : .alignment
-            NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
+        if let detent = hapticStepTracker.evaluate(normalizedValue: value) {
+            performHaptic(detent)
         }
     }
 
     private func performActionHaptic() {
+        performHaptic(.firm)
+    }
+
+    private func performHaptic(_ detent: HapticDetent) {
         guard configuration.hapticFeedbackEnabled else { return }
-        NSHapticFeedbackManager.defaultPerformer.perform(.generic, performanceTime: .now)
+        let preferredDeviceID = trackpadMonitor.deviceID(forDeviceKey: runtimeBridge?.lastOutputDeviceKey)
+        hapticEngine.perform(
+            detent,
+            strength: configuration.hapticStrength,
+            preferredDeviceID: preferredDeviceID
+        )
     }
 
     private func refreshAccessibilityAndArmTap() {

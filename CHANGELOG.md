@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.4 (Build 10) - 2026-12-29
+- **Crisp Mechanical Detent Haptics (`TrackpadHapticEngine`)**: Upgraded edge-slide and action feedback to drive Force Touch trackpad Taptic Engines directly with short, tone-free Gaussian impulses across three distinct tactile tiers — subtle slide-engage catch, crisp mechanical 1/16th notch clicks (rate-limited to prevent rapid-slide buzzing), and firm 0% / 100% end-stop and action detents — with seamless automatic fallback to `NSHapticFeedbackManager` whenever direct actuation is unavailable.
+- **Multi-Trackpad Targeting & Adjustable Intensity**: Targets the exact trackpad currently receiving touches (built-in MacBook trackpad or external Magic Trackpad), reopens actuators cleanly across sleep/wake and hotplug events, adds a **Haptic Intensity** (`20%–100%`, default `75%`) slider with release preview under Fine-Tuning, and surfaces the active haptic actuator state in Diagnostics.
+- **Backwards-Compatible Persistence & Regression Coverage**: Added backwards-compatible `EdgePadConfiguration` decoding so existing v1.2.x settings migrate cleanly without resetting bindings, localized all new strings across 8 languages, and expanded `EdgePadCore` (20/20) and `EdgePadMacTests` (11/11) with migration, detent tracker, throttle gate, and multi-pad targeting tests.
+
 ## 1.2.3 (Build 9) - 2026-12-27
 - **Clean ZIP Packaging (`scripts/build_mac_app.sh`)**: Replaced `--sequesterRsrc` with `COPYFILE_DISABLE=1 ditto -c -k --norsrc --keepParent` after stripping extended attributes (`xattr -cr`) and re-signing ad-hoc, eliminating ghost `__MACOSX/` metadata entries from release archives so strict artifact and signature audits pass cleanly.
 - **Zero-Path-Leak Release Builds**: Added Swift and Clang `-file-prefix-map` / `-debug-prefix-map` path remapping flags during `xcodebuild` so local developer workspace paths cannot leak into Release binaries.

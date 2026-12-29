@@ -74,6 +74,7 @@ struct DiagnosticsView: View {
                         Text(formattedBrightnessSummary)
                             .monospacedDigit()
                     }
+                    LabeledContent("Haptic Actuator", value: coordinator.hapticBackendStatus.localizedDescription)
                 }
 
                 Section {

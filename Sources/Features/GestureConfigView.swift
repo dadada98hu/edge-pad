@@ -82,6 +82,7 @@ private struct SliderConfigRow: View {
     @Binding var value: Double
     let range: ClosedRange<Double>
     let formatted: String
+    var onEditingChanged: (Bool) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -90,6 +91,8 @@ private struct SliderConfigRow: View {
             Spacer(minLength: 8)
             Slider(value: $value, in: range) {
                 Text(title)
+            } onEditingChanged: { editing in
+                onEditingChanged(editing)
             }
             .labelsHidden()
             .frame(width: 164)
@@ -233,6 +236,19 @@ struct GestureConfigView: View {
                         }
                     }
                     Toggle("Subtle Haptic Detents", isOn: $coordinator.configuration.hapticFeedbackEnabled)
+                    if coordinator.configuration.hapticFeedbackEnabled {
+                        SliderConfigRow(
+                            title: String(localized: "Haptic Intensity"),
+                            value: $coordinator.configuration.hapticStrength,
+                            range: EdgePadConfiguration.hapticStrengthRange,
+                            formatted: coordinator.configuration.hapticStrength.formatted(.percent.precision(.fractionLength(0))),
+                            onEditingChanged: { editing in
+                                if !editing {
+                                    coordinator.previewHapticDetent()
+                                }
+                            }
+                        )
+                    }
                     Toggle("Show Floating Pill HUD", isOn: $coordinator.configuration.showFloatingHUD)
 
                     if coordinator.configuration.showFloatingHUD {

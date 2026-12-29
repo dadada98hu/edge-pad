@@ -517,4 +517,108 @@ struct EdgePadAppTests {
         #expect(finalMetrics.frozenWhilePaused == 0)
         #expect(tapState.evaluateEvent(type: .mouseMoved, now: finalMetrics.lastFreezeTimestamp, location: anchor) == .passThrough)
     }
+
+    @Test("HapticStepTracker distinguishes engage catch, mechanical notches, end-stop bounds, and suppresses duplicate buckets")
+    func hapticStepTrackerDetentsAndBounds() {
+        var tracker = HapticStepTracker()
+
+        // Non-finite readings never emit or corrupt bucket state
+        #expect(tracker.evaluate(normalizedValue: .nan) == nil)
+        #expect(tracker.lastBucket == nil)
+
+        // First active slide frame near 50% (bucket 8) -> subtle .engage catch
+        #expect(tracker.evaluate(normalizedValue: 0.50) == .engage)
+        #expect(tracker.lastBucket == 8)
+
+        // Small jitter inside same bucket -> silent
+        #expect(tracker.evaluate(normalizedValue: 0.51) == nil)
+
+        // Crossing into next interior bucket -> crisp .notch
+        #expect(tracker.evaluate(normalizedValue: 0.5625) == .notch)
+        #expect(tracker.lastBucket == 9)
+
+        // Crossing all the way to 100% bound -> .firm end-stop, then silent while pinned
+        #expect(tracker.evaluate(normalizedValue: 1.0) == .firm)
+        #expect(tracker.evaluate(normalizedValue: 1.0) == nil)
+
+        // Crossing all the way to 0% bound -> .firm end-stop, then silent while pinned
+        #expect(tracker.evaluate(normalizedValue: 0.0) == .firm)
+        #expect(tracker.evaluate(normalizedValue: 0.0) == nil)
+
+        // After reset, starting a downward slide near 100% emits subtle .engage (not a false wall-stop .firm)
+        tracker.reset()
+        #expect(tracker.evaluate(normalizedValue: 0.99) == .engage)
+        #expect(tracker.evaluate(normalizedValue: 0.93) == .notch)
+    }
+
+    @Test("HapticThrottleGate prevents rapid tick buzzing while never dropping boundary firm detents")
+    @MainActor
+    func hapticThrottleGateAndStrengthSanitization() {
+        var gate = HapticThrottleGate()
+
+        #expect(gate.shouldEmit(.engage, now: 1.000) == true)
+        // 5ms later (< 14ms) -> throttled so rapid slides never blur into a buzz
+        #expect(gate.shouldEmit(.notch, now: 1.005) == false)
+        // 15ms later (>= 14ms) -> allowed
+        #expect(gate.shouldEmit(.notch, now: 1.015) == true)
+        // 2ms later hitting 100% end-stop (.firm) -> MUST pass immediately!
+        #expect(gate.shouldEmit(.firm, now: 1.017) == true)
+        // Duplicate same-frame firm 2ms later (< 6ms) -> guarded
+        #expect(gate.shouldEmit(.firm, now: 1.019) == false)
+        // Distinct firm 8ms later -> allowed
+        #expect(gate.shouldEmit(.firm, now: 1.025) == true)
+
+        gate.reset()
+        #expect(gate.shouldEmit(.notch, now: 1.026) == true)
+
+        #expect(TrackpadHapticEngine.clampedStrength(0.05) == Float(EdgePadConfiguration.hapticStrengthRange.lowerBound))
+        #expect(TrackpadHapticEngine.clampedStrength(1.50) == Float(EdgePadConfiguration.hapticStrengthRange.upperBound))
+        #expect(TrackpadHapticEngine.clampedStrength(.nan) == Float(EdgePadConfiguration.defaultHapticStrength))
+    }
+
+    @Test("GestureRuntimeBridge tracks the active trackpad deviceKey for multi-pad haptic targeting")
+    func runtimeBridgeTracksLastOutputDeviceKey() {
+        let bridge = GestureRuntimeBridge(onFreezeChanged: { _, _ in }, onOutputs: { _ in })
+        let builtInPad: UInt = 0x1111
+        let externalMagicPad: UInt = 0x2222
+
+        #expect(bridge.lastOutputDeviceKey == nil)
+
+        // Slide on external Magic Trackpad
+        bridge.handleRawTouches(
+            deviceKey: externalMagicPad,
+            [TouchSample(id: 1, x: 0.96, y: 0.40, size: 1.0, phase: .makeTouch, timestamp: 1.00)],
+            timestamp: 1.00,
+            now: 1.00
+        )
+        bridge.handleRawTouches(
+            deviceKey: externalMagicPad,
+            [TouchSample(id: 1, x: 0.96, y: 0.48, size: 1.0, phase: .touching, timestamp: 1.04)],
+            timestamp: 1.04,
+            now: 1.04
+        )
+        #expect(bridge.lastOutputDeviceKey == externalMagicPad)
+
+        // Idle frames from built-in pad do NOT steal the active haptic target
+        bridge.handleRawTouches(deviceKey: builtInPad, [], timestamp: 1.05, now: 1.05)
+        #expect(bridge.lastOutputDeviceKey == externalMagicPad)
+
+        // Slide on built-in pad switches active haptic target to built-in pad
+        bridge.handleRawTouches(
+            deviceKey: builtInPad,
+            [TouchSample(id: 2, x: 0.04, y: 0.40, size: 1.0, phase: .makeTouch, timestamp: 2.00)],
+            timestamp: 2.00,
+            now: 2.00
+        )
+        bridge.handleRawTouches(
+            deviceKey: builtInPad,
+            [TouchSample(id: 2, x: 0.04, y: 0.48, size: 1.0, phase: .touching, timestamp: 2.04)],
+            timestamp: 2.04,
+            now: 2.04
+        )
+        #expect(bridge.lastOutputDeviceKey == builtInPad)
+
+        bridge.resetEngine()
+        #expect(bridge.lastOutputDeviceKey == nil)
+    }
 }

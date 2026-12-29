@@ -17,6 +17,7 @@
 		6741B0D8A28E480B82BA9D71 /* AppNavigationShell.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A2424610D456142AAE46BF9 /* AppNavigationShell.swift */; };
 		6E22219AA2EA7CECBD0455E8 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 269CC53918F474010FB858A4 /* InfoPlist.xcstrings */; };
 		7E3CA5C52C6F6AA0C6E90D80 /* FloatingHUDPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B50D74EEB558C73737C55022 /* FloatingHUDPanelController.swift */; };
+		7EEF67FE68C0723C2A4316AF /* TrackpadHapticEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E453ECC89437F98794651ADE /* TrackpadHapticEngine.swift */; };
 		87F5359984C51F5174E927FF /* SystemBrightnessController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B3E6EF15591599CD9DDF89 /* SystemBrightnessController.swift */; };
 		9E9A300F95E523A1C3A438D5 /* SystemAudioController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A48CBDAD66C4EA9D92E7A116 /* SystemAudioController.swift */; };
 		A493467C62FD6B3C0161D43D /* AppLogger.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67A8019E5216174BFDA04586 /* AppLogger.swift */; };
@@ -69,6 +70,7 @@
 		BA094026A8FD23DA1586E6E1 /* EdgePadAppTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgePadAppTests.swift; sourceTree = "<group>"; };
 		D70874F3C8A88AD6C348C536 /* CursorFreezeEventTap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorFreezeEventTap.swift; sourceTree = "<group>"; };
 		E439ADE8C2B5EB1EF5E08AC6 /* EdgePadAppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgePadAppIntents.swift; sourceTree = "<group>"; };
+		E453ECC89437F98794651ADE /* TrackpadHapticEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadHapticEngine.swift; sourceTree = "<group>"; };
 		F6DA082638C4BA76BE3FFA8D /* EdgePadApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EdgePadApp.swift; sourceTree = "<group>"; };
 		FA814F9DFFF4EFE5A0779B96 /* TrackpadVisualizerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackpadVisualizerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -193,6 +195,7 @@
 				A48CBDAD66C4EA9D92E7A116 /* SystemAudioController.swift */,
 				83B3E6EF15591599CD9DDF89 /* SystemBrightnessController.swift */,
 				189EBBFB3BB394D36E9770EC /* SystemUtilitiesController.swift */,
+				E453ECC89437F98794651ADE /* TrackpadHapticEngine.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -357,6 +360,7 @@
 				9E9A300F95E523A1C3A438D5 /* SystemAudioController.swift in Sources */,
 				87F5359984C51F5174E927FF /* SystemBrightnessController.swift in Sources */,
 				0474C380037B35A9E0A0A78B /* SystemUtilitiesController.swift in Sources */,
+				7EEF67FE68C0723C2A4316AF /* TrackpadHapticEngine.swift in Sources */,
 				C049FFBED60711DD663198F3 /* TrackpadVisualizerView.swift in Sources */,
 				DEFB6E13598208128BF8C4C1 /* UtilitiesAndExclusionsView.swift in Sources */,
 			);
@@ -410,7 +414,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_DEBUG_DYLIB = NO;
@@ -435,7 +439,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.2.3;
+				MARKETING_VERSION = 1.2.4;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -527,7 +531,7 @@
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "";
 				ENABLE_DEBUG_DYLIB = NO;
@@ -546,7 +550,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				MARKETING_VERSION = 1.2.3;
+				MARKETING_VERSION = 1.2.4;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

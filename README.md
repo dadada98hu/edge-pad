@@ -48,13 +48,13 @@ EdgePad does one job cleanly in native **Swift 6**, stays out of your way in the
 | **Keyboard Interception** | **Pointer-only mask during daily use** | Often requests broad input hooks |
 | **Live Contact Visualizer** | Built-in proportional view (0 wakeups when closed) | Trial-and-error sliders |
 | **HUD Craft** | Notch-aware pill (native Liquid Glass on macOS 26+, frosted on macOS 15) | Legacy overlays |
-| **Core FSM Tests** | Pure `Foundation` package (19/19 tests on Linux Swift 6 CI) | Platform-coupled |
+| **Core FSM Tests** | Pure `Foundation` package (20/20 tests on Linux Swift 6 CI) | Platform-coupled |
 
 ---
 
 ## What it does
 
-- **Left & right edge slides**: Bind either edge to display brightness, system volume, precision scroll, or off, with independent sensitivity, deadzone, and invert toggles. Unmuting from 0% restores an audible step automatically, including on USB DACs without a hardware mute bit.
+- **Left & right edge slides**: Bind either edge to display brightness, system volume, precision scroll, or off, with independent sensitivity, deadzone, invert toggles, and crisp direct Taptic Engine mechanical detents (with adjustable intensity and automatic system fallback). Unmuting from 0% restores an audible step automatically, including on USB DACs without a hardware mute bit.
 - **Corner taps**: Single- or double-tap any corner for play/pause, mute, next/previous track, Keep Awake, Clean Mode, or quick screen dim (bottom corners stay off by default to prevent palm hits).
 - **Notch-aware pill HUD**: Non-activating `NSPanel` (`safeAreaInsets.top` aware) visible over full-screen Spaces, automatically switching to opaque high-contrast surfaces under Reduce Transparency or Increase Contrast.
 - **Quiet daily extras**: Optional 3-finger middle-click, kernel-timed Keep Awake (`IOPMAssertion`), 60s Clean Mode keyboard/trackpad wipe lock (monotonic `CACurrentMediaTime()` countdown, press `Esc` 3× within 2s or layout-independent `⌘⌥Q` to exit; auto-unlocks on sleep/lock), per-app auto-pause, cold-start-safe macOS Shortcuts (`AppIntents`), and targeted `⌘Z` Undo.

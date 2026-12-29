@@ -98,6 +98,7 @@ final class GestureRuntimeBridge: Sendable {
         var isCleanModeActive = false
         var isVisualizerVisible = false
         var lastAnyFrozen = false
+        var lastOutputDeviceKey: UInt? = nil
         var frameCount: UInt64 = 0
 
         mutating func clearAllAndCollectEndedSlides() -> [GestureOutput] {
@@ -111,6 +112,7 @@ final class GestureRuntimeBridge: Sendable {
             frozenByDevice.removeAll()
             visualByDevice.removeAll()
             lastAnyFrozen = false
+            lastOutputDeviceKey = nil
             return ended
         }
     }
@@ -258,6 +260,7 @@ final class GestureRuntimeBridge: Sendable {
                 onFreezeChanged(anyFrozen, now)
             }
             if !outputs.isEmpty {
+                state.lastOutputDeviceKey = deviceKey
                 onOutputs(outputs)
             }
 
@@ -322,6 +325,10 @@ final class GestureRuntimeBridge: Sendable {
 
     var totalFramesProcessed: UInt64 {
         lock.withLock { $0.frameCount }
+    }
+
+    var lastOutputDeviceKey: UInt? {
+        lock.withLock { $0.lastOutputDeviceKey }
     }
 }
 
@@ -542,6 +549,7 @@ final class MultitouchTrackpadMonitor {
     private var getIDFn: MTDeviceGetIDFn?
 
     private let attachmentStore = MTDeviceAttachmentStore()
+    private var deviceKeyToID: [UInt: UInt64] = [:]
     private let workspaceObservers = NotificationObserverBox(center: NSWorkspace.shared.notificationCenter)
     private let hotplugBox = MultitouchHotplugBox()
     private var debouncedRefreshTask: Task<Void, Never>?
@@ -608,9 +616,15 @@ final class MultitouchTrackpadMonitor {
         workspaceObservers.removeAll()
         hotplugBox.stop()
         attachmentStore.detachAll()
+        deviceKeyToID.removeAll()
         MultitouchCallbackRouter.shared.setReceiver(nil)
         isRunning = false
         lastStatusMessage = String(localized: "Stopped")
+    }
+
+    func deviceID(forDeviceKey key: UInt?) -> UInt64? {
+        guard let key else { return nil }
+        return deviceKeyToID[key]
     }
 
     private func scheduleDebouncedRefresh(delayMilliseconds: Int) {
@@ -667,6 +681,7 @@ final class MultitouchTrackpadMonitor {
 
     private func attachDevices() {
         attachmentStore.detachAll()
+        deviceKeyToID.removeAll()
 
         guard let createListFn,
               let registerFn,
@@ -721,6 +736,7 @@ final class MultitouchTrackpadMonitor {
                 registerFn(devRef, mtGlobalContactCallback)
                 startFn(devRef, 0)
                 attachmentStore.attachedDevices.append(devRef)
+                deviceKeyToID[UInt(bitPattern: devRef)] = devID
                 validDescriptors.append(descriptor)
             } else {
                 skippedDescriptors.append(descriptor)

@@ -825,4 +825,50 @@ struct EdgePadCoreTests {
         defaults.set(Data("{not-valid-json".utf8), forKey: EdgePadConfigStorage.defaultsKey)
         #expect(EdgePadConfigStorage.load(from: defaults) == .default)
     }
+
+    @Test("Legacy v1.2.3 configuration JSON without hapticStrength decodes cleanly and clamps non-finite/out-of-range strength")
+    func legacyConfigMigrationAndHapticStrengthClamping() throws {
+        // Simulates a persisted v1.2.3 payload missing `hapticStrength`
+        let legacyJSON = """
+        {
+          "isEnabled": true,
+          "leftEdge": { "action": "volume", "inverted": true, "sensitivity": 1.8 },
+          "rightEdge": { "action": "brightness", "inverted": false, "sensitivity": 1.1 },
+          "topLeftCorner": { "trigger": "singleTap", "action": "toggleMute" },
+          "topRightCorner": { "trigger": "doubleTap", "action": "playPause" },
+          "bottomLeftCorner": { "trigger": "disabled", "action": "previousTrack" },
+          "bottomRightCorner": { "trigger": "disabled", "action": "nextTrack" },
+          "threeFingerMiddleClickEnabled": true,
+          "edgeZoneWidth": 0.14,
+          "cornerWidth": 0.16,
+          "cornerHeight": 0.22,
+          "activationDeadzone": 0.024,
+          "verticalDominanceRatio": 1.35,
+          "maxPalmSize": 2.8,
+          "hapticFeedbackEnabled": true,
+          "showFloatingHUD": true,
+          "freezeCursorDuringEdgeSlide": true,
+          "hudAutoHideDelay": 1.5,
+          "excludedBundleIDs": ["org.blenderfoundation.blender"]
+        }
+        """
+
+        let decoded = try JSONDecoder().decode(EdgePadConfiguration.self, from: Data(legacyJSON.utf8)).clamped()
+        #expect(decoded.leftEdge.action == .volume)
+        #expect(decoded.leftEdge.inverted == true)
+        #expect(decoded.rightEdge.action == .brightness)
+        #expect(decoded.threeFingerMiddleClickEnabled == true)
+        #expect(decoded.excludedBundleIDs == ["org.blenderfoundation.blender"])
+        #expect(decoded.hapticStrength == EdgePadConfiguration.defaultHapticStrength)
+
+        var extreme = EdgePadConfiguration.default
+        extreme.hapticStrength = 0.01
+        #expect(extreme.clamped().hapticStrength == EdgePadConfiguration.hapticStrengthRange.lowerBound)
+        extreme.hapticStrength = 5.0
+        #expect(extreme.clamped().hapticStrength == EdgePadConfiguration.hapticStrengthRange.upperBound)
+        extreme.hapticStrength = .nan
+        #expect(extreme.clamped().hapticStrength == EdgePadConfiguration.defaultHapticStrength)
+        extreme.hapticStrength = .infinity
+        #expect(extreme.clamped().hapticStrength == EdgePadConfiguration.defaultHapticStrength)
+    }
 }
